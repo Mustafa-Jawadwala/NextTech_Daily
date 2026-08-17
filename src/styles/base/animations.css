@@ -1,0 +1,125 @@
+/* ==========================================================================
+   NewsMind AI — Shared motion primitives
+   Kept centralized so every page/component reuses the exact same easing
+   and timing instead of inventing new ones ad-hoc.
+   ========================================================================== */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 106, 61, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 106, 61, 0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---- Utility classes ---- */
+
+.anim-fade-in {
+  animation: fade-in var(--dur-slow) var(--ease-out) both;
+}
+
+.anim-fade-in-up {
+  animation: fade-in-up var(--dur-slow) var(--ease-out) both;
+}
+
+/* Stagger helper: apply alongside .anim-fade-in-up, add data-index on items */
+[data-stagger] {
+  animation-delay: calc(var(--stagger-index, 0) * 70ms);
+}
+
+.skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--surface) 30%,
+    var(--surface-hover) 50%,
+    var(--surface) 70%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+/* Page transition wrapper — fades the whole <main> in on load */
+.page-enter {
+  animation: fade-in-up var(--dur-slow) var(--ease-out) both;
+}
+
+/* ---- Reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

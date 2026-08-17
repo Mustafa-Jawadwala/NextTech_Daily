@@ -1,0 +1,32 @@
+/* NewsMind AI — Global stylesheet
+   Import order mirrors the original <link> order in each HTML page:
+   base tokens/reset/type/layout/animations -> shared components -> pages */
+
+/* Base */
+@import "./base/variables.css";
+@import "./base/reset.css";
+@import "./base/typography.css";
+@import "./base/layout.css";
+@import "./base/animations.css";
+
+/* Components (superset of every page's <link> list — safe since each
+   stylesheet only targets its own class names) */
+@import "./components/buttons.css";
+@import "./components/theme-toggle.css";
+@import "./components/navbar.css";
+@import "./components/ticker.css";
+@import "./components/news-card.css";
+@import "./components/footer.css";
+@import "./components/sidebar.css";
+@import "./components/search-bar.css";
+@import "./components/profile-dropdown.css";
+@import "./components/category-tabs.css";
+@import "./components/stock-ticker.css";
+@import "./components/chat-button.css";
+@import "./components/toast.css";
+
+/* Pages */
+@import "./pages/landing.css";
+@import "./pages/dashboard.css";
+@import "./pages/news-details.css";
+@import "./pages/profile.css";

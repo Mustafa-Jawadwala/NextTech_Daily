@@ -1,0 +1,126 @@
+/* ==========================================================================
+   Page: Profile
+   Separate from the feed — account identity, plan, and saved stories.
+   ========================================================================== */
+
+.profile-content {
+  max-width: 900px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6) var(--fab-clearance);
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.profile-header img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-header__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-header__info h1 {
+  font-size: var(--fs-xl);
+  margin-bottom: var(--space-1);
+}
+
+.profile-header__info span {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.profile-header__plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-3);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-500);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-10);
+}
+
+.profile-stat {
+  text-align: center;
+  padding: var(--space-5);
+}
+
+.profile-stat b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  color: var(--text-primary);
+}
+
+.profile-stat span {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.profile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+
+.profile-section-head h2 {
+  font-size: var(--fs-lg);
+}
+
+.profile-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+}
+
+.profile-empty {
+  text-align: center;
+  padding: var(--space-16) var(--space-6);
+  color: var(--text-muted);
+}
+
+.profile-empty svg {
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--space-4);
+  color: var(--text-muted);
+}
+
+.profile-empty p {
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 700px) {
+  .profile-header {
+    flex-direction: column;
+    text-align: center;
+    padding: var(--space-6);
+  }
+
+  .profile-saved-grid {
+    grid-template-columns: 1fr;
+  }
+}

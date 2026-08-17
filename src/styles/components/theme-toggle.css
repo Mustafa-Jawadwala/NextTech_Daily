@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Component: Theme Toggle
+   A pill switch with sun/moon icons. Reused in the navbar on every page
+   and duplicated (synced) inside Settings. JS logic lives in
+   assets/js/core/theme.js via the [data-theme-toggle] attribute.
+   ========================================================================== */
+
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 30px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.theme-toggle__icons {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 7px;
+  pointer-events: none;
+}
+
+.theme-toggle__icons svg {
+  width: 13px;
+  height: 13px;
+  color: var(--text-muted);
+}
+
+.theme-toggle__knob {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-gold-500);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-base) var(--ease-out);
+  transform: translateX(0);
+}
+
+.theme-toggle.is-light .theme-toggle__knob {
+  transform: translateX(22px);
+}

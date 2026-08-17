@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Component: Navbar
+   Base .navbar is shared by every page. Marketing pages (landing, login,
+   register, 404) use it as-is. App pages (dashboard, news, etc.) add the
+   .navbar--app modifier later for the search bar + profile dropdown variant.
+   ========================================================================== */
+
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  height: var(--navbar-height);
+  display: flex;
+  align-items: center;
+  background: rgba(247, 248, 251, 0.72);
+  border-bottom: 1px solid transparent;
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  transition: background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+[data-theme="dark"] .navbar {
+  background: rgba(11, 13, 20, 0.72);
+}
+
+.navbar.is-scrolled {
+  border-bottom-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.navbar__inner {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+/* ---- Wordmark ---- */
+.navbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.navbar__brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-600));
+  color: var(--text-on-gold);
+}
+
+.navbar__brand-mark svg {
+  width: 18px;
+  height: 18px;
+}
+
+.navbar__brand span {
+  color: var(--color-gold-500);
+}
+
+/* ---- Links (marketing) ---- */
+.navbar__links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  list-style: none;
+}
+
+.navbar__links a {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color var(--dur-fast) var(--ease-out);
+  position: relative;
+}
+
+.navbar__links a:hover {
+  color: var(--text-primary);
+}
+
+.navbar__links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: 0;
+  height: 2px;
+  background: var(--color-gold-500);
+  transition: width var(--dur-base) var(--ease-out);
+}
+
+.navbar__links a:hover::after {
+  width: 100%;
+}
+
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+.navbar__menu-btn {
+  display: none;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+}
+
+/* ---- App variant (Dashboard, Global News, etc.) ---- */
+.navbar--app {
+  left: 0;
+}
+
+.navbar--app .navbar__inner {
+  max-width: none;
+  padding-inline: var(--space-6);
+}
+
+.navbar__page-title {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.navbar__page-title h1 {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.navbar__page-title span {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.navbar__sidebar-toggle {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.navbar__sidebar-toggle:hover {
+  background: var(--surface-hover);
+}
+
+@media (max-width: 700px) {
+  .navbar__page-title {
+    display: none;
+  }
+}
+
+/* ---- Mobile ---- */
+@media (max-width: 900px) {
+  .navbar__links {
+    display: none;
+  }
+
+  .navbar__menu-btn {
+    display: inline-flex;
+  }
+
+  .navbar__actions .btn {
+    display: none;
+  }
+}
+
+/* Slide-down mobile menu panel */
+.navbar__mobile {
+  position: fixed;
+  top: var(--navbar-height);
+  left: 0;
+  right: 0;
+  z-index: 99;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  transform: translateY(-12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: all var(--dur-base) var(--ease-out);
+}
+
+.navbar__mobile.is-open {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.navbar__mobile a {
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.navbar__mobile .btn {
+  width: 100%;
+}

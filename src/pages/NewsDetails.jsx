@@ -1,0 +1,229 @@
+import { useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import AppLayout from "../components/AppLayout";
+import NewsCard from "../components/NewsCard";
+import Icon from "../components/Icon";
+import TrustBadge from "../components/TrustBadge";
+import { NewsData, SENTIMENT_ICON } from "../data/newsData";
+import { timeAgo } from "../lib/utils";
+import { useBookmarks } from "../context/BookmarksContext";
+import { useToast } from "../context/ToastContext";
+import { useNewsFeed } from "../hooks/useNewsFeed";
+
+const ASK_AI_CHIPS = ["Why does this matter?", "What happens next?", "Who is affected by this?"];
+
+function buildCannedReply(question, article) {
+  const canned = {
+    "Why does this matter?": `This story is significant because it directly affects ${NewsData.countryLabel(article.country)} and could influence related developments in ${NewsData.categoryLabel(article.category).toLowerCase()} over the coming months.`,
+    "What happens next?": "Reporting suggests follow-up developments are expected in the coming weeks — NewsMind AI will surface updates as new coverage comes in.",
+    "Who is affected by this?": "Based on the article, the most directly affected groups are outlined in the summary above — read the full body for specific details.",
+  };
+  return canned[question] || `Based on this article: ${article.aiSummary}`;
+}
+
+export default function NewsDetails() {
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const { articles } = useNewsFeed();
+  const { has, toggle } = useBookmarks();
+  const { showToast } = useToast();
+
+  const article = useMemo(() => articles.find((a) => a.id === id), [articles, id]);
+  const initialMode = searchParams.get("mode") === "simple" ? "simple" : "summary";
+  const [aiMode, setAiMode] = useState(initialMode);
+  const [thread, setThread] = useState([]);
+  const [question, setQuestion] = useState("");
+
+  if (!article) {
+    return (
+      <AppLayout title="Article" subtitle="News Details" chatIntro={[{ from: "ai", text: "Want me to compare this story with similar coverage from other sources?" }]}>
+        <div className="app-main">
+          <article className="article-wrap page-enter">
+            <div className="glass-panel" style={{ padding: "var(--space-10)", textAlign: "center" }}>
+              <h2 style={{ marginBottom: "var(--space-3)" }}>Story not found</h2>
+              <p style={{ color: "var(--text-secondary)", marginBottom: "var(--space-6)" }}>
+                This article may have been removed or the link is incorrect.
+              </p>
+              <Link to="/dashboard" className="btn btn-primary">Back to Dashboard</Link>
+            </div>
+          </article>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const isBookmarked = has(article.id);
+  const sourceInitial = article.source.charAt(0);
+  const body = NewsData.bodyFor(article.id).length ? NewsData.bodyFor(article.id) : [article.aiSummary];
+  const related = NewsData.related(article);
+  const readMins = Math.max(2, Math.round(body.join(" ").split(" ").length / 200));
+
+  const askQuestion = (q) => {
+    if (!q.trim()) return;
+    setThread((prev) => [...prev, { from: "user", text: q }]);
+    setTimeout(() => {
+      setThread((prev) => [...prev, { from: "ai", text: buildCannedReply(q, article) }]);
+    }, 400);
+  };
+
+  const handleBookmark = () => {
+    const active = toggle(article.id);
+    showToast(active ? "Saved to bookmarks" : "Removed from bookmarks", active ? "success" : "default");
+  };
+
+  const handleShare = () => showToast("Link copied to clipboard", "success");
+
+  return (
+    <AppLayout
+      title="Article"
+      subtitle="News Details"
+      chatIntro={[{ from: "ai", text: "Want me to compare this story with similar coverage from other sources?" }]}
+    >
+      <article className="article-wrap page-enter">
+        <Link to="/dashboard" className="back-link"><Icon name="arrow-left" /> Back to Dashboard</Link>
+
+        <div className="article-badges">
+          <span className="badge-category badge-category--static">
+            <Icon name={NewsData.categoryIcon(article.category)} />
+            {NewsData.categoryLabel(article.category)}
+          </span>
+          <span className="badge-sentiment" data-sentiment={article.sentiment}>
+            <Icon name={SENTIMENT_ICON[article.sentiment]} />
+            {article.sentiment[0].toUpperCase() + article.sentiment.slice(1)}
+          </span>
+          <TrustBadge trust={article.trust} />
+        </div>
+
+        <h1 className="article-title font-display">{article.title}</h1>
+
+        <div className="article-meta-row">
+          <div className="source-info">
+            <span className="source-info__mark">{sourceInitial}</span>
+            <div>
+              <b>{article.source}</b>
+              <span>{NewsData.countryLabel(article.country)} · {timeAgo(article.publishedAt)} · {readMins} min read</span>
+            </div>
+          </div>
+          <div className="article-actions">
+            <button className={`btn-icon ${isBookmarked ? "is-active" : ""}`} aria-label="Bookmark" onClick={handleBookmark}>
+              <Icon name="bookmark" />
+            </button>
+            <button className="btn-icon" aria-label="Share" onClick={handleShare}>
+              <Icon name="share-2" />
+            </button>
+            <a href="#" className="btn btn-ghost btn-sm"><Icon name="external-link" /> Original source</a>
+          </div>
+        </div>
+
+        <div className="article-cover">
+          <img src={article.cover} alt={article.title} />
+        </div>
+
+        <div className="ai-toggle-panel glass-panel">
+          <div className="ai-toggle-panel__head">
+            <span className="ai-label"><Icon name="sparkles" /> AI-generated</span>
+            <div className="ai-toggle-group">
+              <button className={aiMode === "summary" ? "is-active" : ""} onClick={() => setAiMode("summary")}>
+                AI Summary
+              </button>
+              <button className={aiMode === "simple" ? "is-active" : ""} onClick={() => setAiMode("simple")}>
+                Explain Like I'm 15
+              </button>
+            </div>
+          </div>
+          <p className="ai-toggle-panel__text">{aiMode === "simple" ? article.aiSimple : article.aiSummary}</p>
+        </div>
+
+        {article.trust && (
+          <div className="factcheck-panel glass-panel">
+            <div className="factcheck-panel__head">
+              <TrustBadge trust={article.trust} />
+              <span className="factcheck-panel__source">
+                {article.trust.source === "ai+google"
+                  ? "AI analysis + Google Fact Check Tools"
+                  : article.trust.source === "ai-only"
+                  ? "AI analysis only — no matching published fact-check found"
+                  : "Fact-check unavailable"}
+              </span>
+            </div>
+
+            {article.trust.aiReasoning && (
+              <p className="factcheck-panel__reasoning">{article.trust.aiReasoning}</p>
+            )}
+
+            {article.trust.googleMatches?.length > 0 && (
+              <div className="factcheck-panel__matches">
+                <span className="factcheck-panel__matches-label">Related fact-checks</span>
+                {article.trust.googleMatches.map((match, i) => (
+                  <a href={match.url} target="_blank" rel="noreferrer" className="factcheck-match" key={i}>
+                    <span className="factcheck-match__publisher">{match.publisher}</span>
+                    <span className="factcheck-match__rating">{match.rating}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="article-body">
+          {body.map((p, i) => <p key={i}>{p}</p>)}
+        </div>
+
+        <div className="article-source-link glass-panel">
+          <p>Reported by <strong>{article.source}</strong>. NewsMind AI summarizes and simplifies — always available to read in full from the original publisher.</p>
+          <a href="#" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>Read original <Icon name="external-link" /></a>
+        </div>
+
+        <div className="ask-ai-inline glass-panel">
+          <div className="ask-ai-inline__head">
+            <span className="icon"><Icon name="bot" /></span>
+            <div>
+              <h3>Ask AI about this story</h3>
+              <p>Get grounded answers based on this article</p>
+            </div>
+          </div>
+          <div className="ask-ai-chips">
+            {ASK_AI_CHIPS.map((chip) => (
+              <button className="ask-ai-chip" key={chip} onClick={() => askQuestion(chip)}>
+                {chip === "Who is affected by this?" ? "Who is affected?" : chip}
+              </button>
+            ))}
+          </div>
+          <div className="ask-ai-inline__thread">
+            {thread.map((bubble, i) => (
+              <div className={`chat-bubble chat-bubble--${bubble.from}`} key={i}>{bubble.text}</div>
+            ))}
+          </div>
+          <form
+            className="ask-ai-inline__form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              askQuestion(question);
+              setQuestion("");
+            }}
+          >
+            <input
+              type="text"
+              placeholder="Ask a follow-up question..."
+              autoComplete="off"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary"><Icon name="send" /></button>
+          </form>
+        </div>
+
+        {related.length > 0 && (
+          <div className="related-section">
+            <h2>Related stories</h2>
+            <div className="related-grid">
+              {related.map((a) => (
+                <NewsCard article={a} compact key={a.id} />
+              ))}
+            </div>
+          </div>
+        )}
+      </article>
+    </AppLayout>
+  );
+}

@@ -1,0 +1,100 @@
+/* ==========================================================================
+   Component: Stock Ticker (item styling)
+   Reuses the generic scrolling scaffold from ticker.css (.ticker,
+   .ticker__label, .ticker__track, .ticker__dot) — this file only styles
+   the market-data item itself, styled after live finance tickers
+   (symbol · name · price · colored change badge).
+   ========================================================================== */
+
+.stock-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-6);
+  white-space: nowrap;
+  border-right: 1px solid var(--border);
+}
+
+.stock-item__symbol {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+}
+
+.stock-item__name {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.stock-item__price {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.stock-item__change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.stock-item__change svg {
+  width: 11px;
+  height: 11px;
+}
+
+.stock-item__change.is-positive {
+  color: var(--color-positive);
+  background: var(--color-positive-soft);
+}
+
+.stock-item__change.is-negative {
+  color: var(--color-negative);
+  background: var(--color-negative-soft);
+}
+
+.stock-item__stale {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.stock-item__stale svg {
+  width: 12px;
+  height: 12px;
+}
+
+
+@keyframes price-flash-up {
+  0% {
+    color: var(--color-positive);
+  }
+  100% {
+    color: var(--text-primary);
+  }
+}
+
+@keyframes price-flash-down {
+  0% {
+    color: var(--color-negative);
+  }
+  100% {
+    color: var(--text-primary);
+  }
+}
+
+.stock-item__price.flash-up {
+  animation: price-flash-up 900ms var(--ease-out);
+}
+
+.stock-item__price.flash-down {
+  animation: price-flash-down 900ms var(--ease-out);
+}

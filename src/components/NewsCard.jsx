@@ -1,0 +1,84 @@
+import { Link } from "react-router-dom";
+import Icon from "./Icon";
+import TrustBadge from "./TrustBadge";
+import { NewsData, SENTIMENT_ICON } from "../data/newsData";
+import { timeAgo } from "../lib/utils";
+import { useBookmarks } from "../context/BookmarksContext";
+import { useToast } from "../context/ToastContext";
+
+export default function NewsCard({ article, compact = false }) {
+  const { has, toggle } = useBookmarks();
+  const { showToast } = useToast();
+  const isBookmarked = has(article.id);
+
+  const handleBookmark = () => {
+    const active = toggle(article.id);
+    showToast(active ? "Saved to bookmarks" : "Removed from bookmarks", active ? "success" : "default");
+  };
+
+  const handleShare = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(`${window.location.origin}/news/${article.id}`).catch(() => {});
+    }
+    showToast("Link copied to clipboard", "success");
+  };
+
+  return (
+    <article className={`news-card ${compact ? "news-card--compact" : ""}`} data-article-id={article.id}>
+      <div className="news-card__media">
+        <img src={article.cover} alt={article.title} loading="lazy" />
+        <div className="news-card__media-top">
+          <span className="badge-category">
+            <Icon name={NewsData.categoryIcon(article.category)} />
+            {NewsData.categoryLabel(article.category)}
+          </span>
+          <button
+            className={`news-card__bookmark ${isBookmarked ? "is-active" : ""}`}
+            aria-label="Bookmark this article"
+            aria-pressed={isBookmarked}
+            onClick={handleBookmark}
+          >
+            <Icon name="bookmark" />
+          </button>
+        </div>
+      </div>
+
+      <div className="news-card__body">
+        <div className="news-card__meta">
+          <span>{article.source}</span>
+          <span className="dot" />
+          <span>{NewsData.countryLabel(article.country)}</span>
+          <span className="dot" />
+          <time dateTime={article.publishedAt}>{timeAgo(article.publishedAt)}</time>
+        </div>
+
+        <h3 className="news-card__title">{article.title}</h3>
+
+        <div className="news-card__ai-summary">
+          <span className="ai-label"><Icon name="sparkles" /> AI Summary</span>
+          <p>{article.aiSummary}</p>
+        </div>
+
+        <div className="news-card__badges">
+          <span className="badge-sentiment" data-sentiment={article.sentiment}>
+            <Icon name={SENTIMENT_ICON[article.sentiment]} />
+            {article.sentiment[0].toUpperCase() + article.sentiment.slice(1)}
+          </span>
+          <TrustBadge trust={article.trust} compact />
+        </div>
+
+        <div className="news-card__footer">
+          <Link to={`/news/${article.id}`} className="btn btn-ghost btn-sm">
+            Read More <Icon name="arrow-right" />
+          </Link>
+          <Link to={`/news/${article.id}?mode=simple`} className="btn btn-cyan btn-sm">
+            <Icon name="lightbulb" /> Explain Simply
+          </Link>
+          <button className="btn-icon" aria-label="Share this article" onClick={handleShare}>
+            <Icon name="share-2" />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

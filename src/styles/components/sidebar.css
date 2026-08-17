@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Component: Sidebar
+   Off-canvas drawer for all logged-in app pages (Dashboard, Global News,
+   Categories, etc.) — hidden by default at every screen size, opened via
+   the navbar's hamburger button, closed by the overlay or the same button.
+   ========================================================================== */
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 110;
+  width: var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border-right: 1px solid var(--border);
+  padding: var(--space-5) var(--space-4);
+  transform: translateX(-100%);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.sidebar.is-open {
+  transform: translateX(0);
+  box-shadow: var(--shadow-lg);
+}
+
+.sidebar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: var(--space-2) var(--space-2) var(--space-6);
+}
+
+.sidebar__brand span {
+  color: var(--color-gold-500);
+}
+
+.sidebar__brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-600));
+  color: var(--text-on-gold);
+  flex-shrink: 0;
+}
+
+.sidebar__brand-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sidebar__section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: var(--space-4) var(--space-2) var(--space-2);
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  position: relative;
+}
+
+.sidebar__link svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.sidebar__link:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.sidebar__link.is-active {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-500);
+}
+
+.sidebar__link.is-active::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold-500);
+}
+
+.sidebar__link .badge-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+}
+
+.sidebar__spacer {
+  flex: 1;
+}
+
+.sidebar__upgrade {
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: linear-gradient(160deg, var(--color-gold-soft), transparent);
+  border: 1px solid rgba(255, 106, 61, 0.22);
+  margin-bottom: var(--space-4);
+}
+
+.sidebar__upgrade p {
+  font-size: var(--fs-xs);
+  margin-bottom: var(--space-3);
+}
+
+.sidebar__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.sidebar__footer img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.sidebar__footer-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar__footer-info b {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar__footer-info span {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* ---- Overlay + off-canvas behavior ---- */
+.sidebar__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.sidebar__overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}

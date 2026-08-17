@@ -1,0 +1,411 @@
+/* ==========================================================================
+   Page: Landing
+   Redesigned around one idea: many raw sources converge into one clear
+   signal. Six sections total (down from nine) — every section earns its
+   place, nothing is decorative filler.
+   ========================================================================== */
+
+/* ---- Hero ---- */
+.hero {
+  position: relative;
+  padding-top: calc(var(--navbar-height) + var(--space-24));
+  padding-bottom: var(--space-20);
+  overflow: hidden;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 640px;
+  height: 640px;
+  background: radial-gradient(circle, var(--color-gold-soft), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  right: -15%;
+  width: 560px;
+  height: 560px;
+  background: radial-gradient(circle, var(--color-cyan-soft), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 0.92fr;
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.hero__content h1 {
+  margin-top: var(--space-5);
+}
+
+.hero__content .text-lede {
+  margin-top: var(--space-6);
+  max-width: 460px;
+}
+
+.hero__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.hero__proof {
+  margin-top: var(--space-6);
+  font-size: var(--fs-xs);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.hero__proof b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* ---- Hero signature visual: raw sources converging into one AI card ---- */
+.hero-signature {
+  position: relative;
+  height: 480px;
+}
+
+.source-chip {
+  position: absolute;
+  width: 230px;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  animation: fade-in-up var(--dur-slow) var(--ease-out) both;
+}
+
+.source-chip__tag {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.source-chip p {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.source-chip--1 {
+  top: 0;
+  left: 0;
+  transform: rotate(-5deg);
+  animation-delay: 80ms;
+}
+
+.source-chip--2 {
+  top: 34px;
+  left: 168px;
+  transform: rotate(4deg);
+  animation-delay: 180ms;
+  z-index: 1;
+}
+
+.summary-card {
+  position: absolute;
+  bottom: 24px;
+  left: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--color-cyan-500);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: fade-in-up var(--dur-slow) var(--ease-out) 260ms both;
+}
+
+.summary-card .ai-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-cyan-500);
+  text-transform: uppercase;
+  margin-bottom: var(--space-3);
+}
+
+.summary-card .ai-label svg {
+  width: 14px;
+  height: 14px;
+}
+
+.summary-card p {
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+  line-height: 1.55;
+  font-weight: 500;
+}
+
+.summary-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.summary-card__time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.summary-card__time svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Floating convergence badge between the stack and the summary card */
+.hero-signature__badge {
+  position: absolute;
+  top: 176px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  color: var(--color-gold-500);
+  animation: fade-in var(--dur-slow) var(--ease-out) 400ms both;
+}
+
+.hero-signature__badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- Trust strip ---- */
+.trust-strip {
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.trust-strip p {
+  font-size: var(--fs-xs);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+.trust-strip strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* ---- How it works ---- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-8);
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  padding: var(--space-8) var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.step::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-gold-soft);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--color-gold-500);
+  margin-bottom: var(--space-5);
+}
+
+.step h3 {
+  font-size: var(--fs-lg);
+  margin-bottom: var(--space-3);
+}
+
+.step p {
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 900px) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+}
+
+/* ---- Live preview ---- */
+.live-preview__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-6);
+  max-width: 900px;
+  margin-inline: auto;
+}
+
+@media (max-width: 700px) {
+  .live-preview__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Final CTA ---- */
+.final-cta {
+  position: relative;
+  text-align: center;
+  padding: var(--space-20) var(--space-10);
+  overflow: hidden;
+  background: var(--text-primary);
+  border-radius: var(--radius-xl);
+}
+
+.final-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 106, 61, 0.22), transparent 60%);
+}
+
+.final-cta > * {
+  position: relative;
+  z-index: 1;
+}
+
+.final-cta .eyebrow {
+  color: var(--color-gold-400);
+}
+
+.final-cta .eyebrow::before {
+  background: var(--color-gold-400);
+}
+
+.final-cta h2 {
+  margin-bottom: var(--space-4);
+  color: var(--bg);
+}
+
+.final-cta p {
+  max-width: 440px;
+  margin-inline: auto;
+  margin-bottom: var(--space-8);
+  color: rgba(255, 255, 255, 0.68);
+}
+
+[data-theme="dark"] .final-cta {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .final-cta h2 {
+  color: var(--text-primary);
+}
+
+.final-cta__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.final-cta .btn-ghost {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.final-cta .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .final-cta .btn-ghost {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .final-cta .btn-ghost:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 980px) {
+  .hero__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-signature {
+    max-width: 440px;
+    height: 400px;
+    margin-inline: auto;
+    width: 100%;
+    margin-top: var(--space-12);
+  }
+}
+
+@media (max-width: 560px) {
+  .hero__actions,
+  .final-cta__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-signature {
+    height: 340px;
+  }
+
+  .source-chip {
+    width: 180px;
+    padding: var(--space-3);
+  }
+
+  .source-chip--2 {
+    left: 128px;
+  }
+}

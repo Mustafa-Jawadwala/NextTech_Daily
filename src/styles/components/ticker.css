@@ -1,0 +1,90 @@
+/* ==========================================================================
+   Component: Wire Ticker
+   The product's signature visual: a scrolling strip of live datelined
+   headlines, evoking a wire-service feed. Used on the landing hero and
+   the dashboard. Content is duplicated in the DOM (see ticker.js) so the
+   translateX(-50%) loop is seamless.
+   ========================================================================== */
+
+.ticker {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+}
+
+.ticker__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-5);
+  background: linear-gradient(90deg, var(--bg) 60%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-gold-500);
+  text-transform: uppercase;
+}
+
+.ticker__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-gold-500);
+  animation: pulse-dot 1.8s ease-out infinite;
+}
+
+.ticker__track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  padding-block: var(--space-3);
+  padding-left: 155px;
+  animation: ticker-scroll 38s linear infinite;
+}
+
+.ticker:hover .ticker__track {
+  animation-play-state: paused;
+}
+
+.ticker__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-6);
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  border-right: 1px solid var(--border);
+}
+
+.ticker__item time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.ticker__item strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .ticker__label {
+    padding-inline: var(--space-3);
+    font-size: 10px;
+  }
+  .ticker__track {
+    padding-left: 100px;
+  }
+}
