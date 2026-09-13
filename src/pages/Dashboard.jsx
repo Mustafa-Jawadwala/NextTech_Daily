@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CategoryTabs from "../components/CategoryTabs";
 import NewsCard from "../components/NewsCard";
 import StockTicker from "../components/StockTicker";
-import Icon from "../components/Icon";
-import { NewsData } from "../data/newsData";
-import { timeAgo } from "../lib/utils";
+import MobileFeaturePanel from "../components/MobileFeaturePanel";
+import { DigestTeaserCard, TrendingTopicsCard, AskAiTeaserCard } from "../components/HomeRailCards";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 
 const CHAT_INTRO = [
@@ -19,7 +18,8 @@ const CHAT_INTRO = [
 ];
 
 export default function Dashboard() {
-  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchParams] = useSearchParams();
+  const [activeCategory, setActiveCategory] = useState(searchParams.get("category") || "all");
   const { articles } = useNewsFeed();
 
   const sortedFeed = useMemo(() => {
@@ -30,7 +30,7 @@ export default function Dashboard() {
   const trending = useMemo(() => articles.filter((a) => a.trending).slice(0, 5), [articles]);
 
   return (
-    <AppLayout title="Home" subtitle="Your personalized feed" chatIntro={CHAT_INTRO}>
+    <AppLayout title="Alex Morgan" subtitle="Welcome back" chatIntro={CHAT_INTRO}>
       <StockTicker />
 
       <div className="dashboard-content page-enter">
@@ -51,34 +51,13 @@ export default function Dashboard() {
           </div>
 
           <aside className="rail">
-            <div className="rail-card glass-panel digest-teaser">
-              <h3><Icon name="mail" /> Daily AI Digest</h3>
-              <p>Your personalized 7-story morning briefing is ready.</p>
-              <Link to="/digest" className="btn btn-cyan btn-sm btn-block">Read today's digest</Link>
-            </div>
-
-            <div className="rail-card glass-panel">
-              <h3><Icon name="flame" /> Trending Topics</h3>
-              <div className="trending-list">
-                {trending.map((a, i) => (
-                  <Link to={`/news/${a.id}`} className="trending-item" key={a.id}>
-                    <span className="rank">{String(i + 1).padStart(2, "0")}</span>
-                    <div className="info">
-                      <b>{a.title}</b>
-                      <span>{NewsData.categoryLabel(a.category)} · {timeAgo(a.publishedAt)}</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="rail-card glass-panel ask-ai-card">
-              <h3><Icon name="bot" /> Ask AI</h3>
-              <p>Have a question about today's news? Ask NewsMind AI directly.</p>
-              <Link to="/ai-assistant" className="btn btn-ghost btn-sm btn-block">Open AI Assistant</Link>
-            </div>
+            <DigestTeaserCard />
+            <TrendingTopicsCard trending={trending} />
+            <AskAiTeaserCard />
           </aside>
         </div>
+
+        <MobileFeaturePanel trending={trending} />
       </div>
     </AppLayout>
   );

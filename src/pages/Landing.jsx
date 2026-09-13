@@ -9,7 +9,7 @@ import { NewsData } from "../data/newsData";
 const STEPS = [
   {
     title: "We pull the raw feed",
-    desc: "NewsMind AI ingests breaking coverage from over 12,000 global sources, around the clock, across every region and language.",
+    desc: "NextTech Daily ingests breaking coverage from over 12,000 global sources, around the clock, across every region and language.",
   },
   {
     title: "AI reads and distills it",
@@ -69,7 +69,7 @@ export default function Landing() {
                 News, <span className="text-gradient">distilled.</span>
               </h1>
               <p className="text-lede">
-                NewsMind AI reads thousands of sources so you don't have to —
+                NextTech Daily reads thousands of sources so you don't have to —
                 then summarizes, simplifies, and scores the tone of every
                 story that matters to you.
               </p>
@@ -180,7 +180,7 @@ export default function Landing() {
               <h2>
                 Stop skimming.<br />Start understanding.
               </h2>
-              <p>Join NewsMind AI and get your first personalized digest tomorrow morning.</p>
+              <p>Join NextTech Daily and get your first personalized digest tomorrow morning.</p>
               <div className="final-cta__actions">
                 <Link to="/dashboard" className="btn btn-primary btn-lg">Try it free</Link>
                 <a href="#" className="btn btn-ghost btn-lg">I already have an account</a>

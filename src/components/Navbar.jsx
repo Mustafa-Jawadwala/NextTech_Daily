@@ -23,7 +23,7 @@ export default function Navbar() {
           <span className="navbar__brand-mark">
             <Icon name="radio" />
           </span>
-          News<span>Mind</span> AI
+          Next<span>Tech</span> Daily
         </Link>
 
         <nav>

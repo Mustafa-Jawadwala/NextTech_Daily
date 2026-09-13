@@ -147,6 +147,23 @@
   }
 }
 
+/* Wider grid for full-width pages with no rail (Global News, Bookmarks) */
+.feed-grid--wide {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .feed-grid--wide {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .feed-grid--wide {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- Right rail ---- */
 .rail {
   display: flex;

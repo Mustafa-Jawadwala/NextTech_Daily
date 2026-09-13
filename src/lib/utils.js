@@ -1,5 +1,5 @@
 /**
- * NewsMind AI — Shared utilities
+ * NextTech Daily — Shared utilities
  */
 
 /** Format a Date (or ISO string) as a relative "time ago" string. */
@@ -34,4 +34,12 @@ export function debounce(fn, delay = 300) {
     clearTimeout(timer);
     timer = setTimeout(() => fn(...args), delay);
   };
+}
+
+/** Converts a 2-letter ISO country code (e.g. "US") into its flag emoji. */
+export function countryFlag(code) {
+  if (!code || code.length !== 2) return "🏳️";
+  return code
+    .toUpperCase()
+    .replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
 }

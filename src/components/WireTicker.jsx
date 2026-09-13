@@ -1,8 +1,7 @@
 import { NewsData } from "../data/newsData";
 import { timeAgo } from "../lib/utils";
 
-export default function WireTicker({ label = "Live wire" }) {
-  const articles = NewsData.all();
+export default function WireTicker({ articles = [], label = "Live wire" }) {
   // Duplicate once so the CSS translateX(-50%) animation loops seamlessly.
   const items = [...articles, ...articles];
 

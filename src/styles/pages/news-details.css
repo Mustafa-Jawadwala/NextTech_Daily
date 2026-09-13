@@ -392,3 +392,13 @@
     align-items: flex-start;
   }
 }
+
+/* Related Stories card footer overflow: the fix now lives in the
+   shared .news-card__footer rule (news-card.css) — it used to be
+   scoped to .related-grid only, but the same overflow affects every
+   card everywhere (Dashboard, Global News, Categories, Countries,
+   Bookmarks), so it was consolidated into one global rule instead of
+   being duplicated per grid. Related Stories' 3-column layout keeps
+   its cards narrow enough (~261px at the article-wrap's 880px cap) to
+   trigger that shared rule's natural wrap on every breakpoint,
+   including desktop — no page-specific override needed here anymore. */

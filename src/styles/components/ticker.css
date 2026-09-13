@@ -9,6 +9,8 @@
 .ticker {
   position: relative;
   width: 100%;
+  display: flex;
+  align-items: stretch;
   overflow: hidden;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -17,23 +19,33 @@
   -webkit-backdrop-filter: blur(var(--blur-glass));
 }
 
+/* Was position:absolute with the track given a hardcoded
+   `padding-left: 155px` to "reserve" space for it — a fixed guess that
+   only matched the short "Market Pulse" label. The longer
+   "Market Pulse — reconnecting" state (or any font/zoom difference)
+   could render wider than 155px, and since the label's background
+   fades to transparent past 60% of its own width, the overflow wasn't
+   clipped either — it visually overlapped the live prices scrolling
+   underneath. Making the label a normal (non-absolute) flex child
+   instead means the browser reserves exactly its real rendered width,
+   for any text length, with no guessing. */
 .ticker__label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: relative;
   z-index: 2;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding-inline: var(--space-5);
-  background: linear-gradient(90deg, var(--bg) 60%, transparent);
+  background: var(--bg);
+  border-right: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--color-gold-500);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .ticker__dot {
@@ -49,7 +61,6 @@
   align-items: center;
   width: max-content;
   padding-block: var(--space-3);
-  padding-left: 155px;
   animation: ticker-scroll 38s linear infinite;
 }
 
@@ -83,8 +94,5 @@
   .ticker__label {
     padding-inline: var(--space-3);
     font-size: 10px;
-  }
-  .ticker__track {
-    padding-left: 100px;
   }
 }

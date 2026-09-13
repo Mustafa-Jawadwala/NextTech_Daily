@@ -1,8 +1,10 @@
-# NewsMind AI — React
+# NextTech Daily — React
 
-A React conversion of the original NewsMind AI (NextTech Daily) HTML/CSS/JS
-prototype. Same design system, same pages, now built with React Router,
-component state, and context — plus live news/stock data wired in properly.
+A React conversion of the original NextTech Daily HTML/CSS/JS prototype
+(earlier internally called "NewsMind AI" during development — renamed back
+to the project's original name). Same design system, same pages, now built
+with React Router, component state, and context — plus live news/stock
+data wired in properly.
 
 ## Stack
 

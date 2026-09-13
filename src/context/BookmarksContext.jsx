@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-const BOOKMARKS_KEY = "newsmind:bookmarks";
+const BOOKMARKS_KEY = "nexttech:bookmarks";
 const BookmarksContext = createContext(null);
 
 function readStored() {

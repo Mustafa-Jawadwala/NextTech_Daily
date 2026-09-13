@@ -9,6 +9,7 @@
 .news-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--surface);
@@ -251,22 +252,58 @@
   color: var(--color-neutral);
 }
 
+/* Read More / Explain Simply / Share: white-space:nowrap on .btn
+   (buttons.css) means these can't shrink below their un-wrapped text
+   width (flex items default to min-width:auto = content size). At
+   common single-column phone widths, "Read More" + "Explain Simply"
+   combined comfortably exceed the available footer width (e.g. at a
+   375px viewport: ~287px available in a standard card body vs ~290px+
+   needed for both nowrap buttons + the share icon) — forcing the card
+   itself wider than its grid track instead of shrinking, which can
+   cascade into the whole page being wider than the viewport since nothing
+   above the card constrains it back down. This is a GLOBAL fix (was
+   previously only applied to Related Stories) because every card
+   everywhere — Dashboard, Global News, Categories, Countries,
+   Bookmarks, Profile — renders this same footer.
+   min-width:0 lets buttons actually shrink; flex-wrap lets the row
+   break onto a second line only when there genuinely isn't room —
+   this is deliberately NOT a forced 100%-width wrap: on wide desktop
+   cards (plenty of room), all three controls stay on one line exactly
+   as before. `order` just groups Read More with the Share icon and
+   puts Explain Simply last, so *if* a wrap does happen (narrow card),
+   it's Explain Simply — alone on its line, naturally filling the
+   width via its own flex:1 — that moves down, not an arbitrary split. */
 .news-card__footer {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  row-gap: var(--space-2);
   padding-top: var(--space-2);
 }
 
 .news-card__footer .btn {
   flex: 1;
+  min-width: 0;
 }
 
 .news-card__footer .btn-icon {
   flex-shrink: 0;
   width: 38px;
   height: 38px;
+}
+
+.news-card__footer .btn-ghost {
+  order: 1;
+}
+
+.news-card__footer .btn-icon {
+  order: 2;
+}
+
+.news-card__footer .btn-cyan {
+  order: 3;
 }
 
 .badge-category--static {

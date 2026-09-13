@@ -10,6 +10,11 @@ export default function NewsCard({ article, compact = false }) {
   const { has, toggle } = useBookmarks();
   const { showToast } = useToast();
   const isBookmarked = has(article.id);
+  // article.id is normally a clean provider id, but the backend falls back
+  // to the raw article URL when a provider omits one (see
+  // providers/newsData.js normalize()) — encode it so that fallback case
+  // can't break /news/:id route matching (a raw URL contains "/", "?", "&").
+  const detailsPath = `/news/${encodeURIComponent(article.id)}`;
 
   const handleBookmark = () => {
     const active = toggle(article.id);
@@ -18,7 +23,7 @@ export default function NewsCard({ article, compact = false }) {
 
   const handleShare = () => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${window.location.origin}/news/${article.id}`).catch(() => {});
+      navigator.clipboard.writeText(`${window.location.origin}${detailsPath}`).catch(() => {});
     }
     showToast("Link copied to clipboard", "success");
   };
@@ -68,10 +73,10 @@ export default function NewsCard({ article, compact = false }) {
         </div>
 
         <div className="news-card__footer">
-          <Link to={`/news/${article.id}`} className="btn btn-ghost btn-sm">
+          <Link to={detailsPath} className="btn btn-ghost btn-sm">
             Read More <Icon name="arrow-right" />
           </Link>
-          <Link to={`/news/${article.id}?mode=simple`} className="btn btn-cyan btn-sm">
+          <Link to={`${detailsPath}?mode=simple`} className="btn btn-cyan btn-sm">
             <Icon name="lightbulb" /> Explain Simply
           </Link>
           <button className="btn-icon" aria-label="Share this article" onClick={handleShare}>

@@ -18,7 +18,7 @@ async function fetchQuote(symbol) {
     if (typeof data.c !== "number" || data.c === 0) throw new Error("Empty quote");
     return { price: data.c, change: data.d, changePercent: data.dp };
   } catch (err) {
-    console.warn(`[NewsMind] Live quote failed for ${symbol}:`, err.message);
+    console.warn(`[NextTech Daily] Live quote failed for ${symbol}:`, err.message);
     return null;
   }
 }

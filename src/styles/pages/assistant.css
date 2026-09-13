@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Page: AI Assistant
+   Full-page version of the chat widget — same bubble styling, larger
+   surface, its own scrollable thread.
+   ========================================================================== */
+
+.assistant-content {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-6) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--navbar-height));
+}
+
+.assistant-thread {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+}
+
+.assistant-thread .chat-bubble {
+  max-width: 75%;
+  font-size: var(--fs-base);
+}
+
+.assistant-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+}
+
+.assistant-prompt-chip {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.assistant-prompt-chip:hover {
+  border-color: var(--color-cyan-500);
+  color: var(--color-cyan-500);
+}
+
+.assistant-input-bar {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.assistant-input-bar input {
+  flex: 1;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+}
+
+.assistant-input-bar input:focus {
+  outline: none;
+  border-color: var(--color-cyan-500);
+}
+
+.assistant-input-bar button {
+  flex-shrink: 0;
+}

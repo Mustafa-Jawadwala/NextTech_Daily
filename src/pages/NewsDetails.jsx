@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import NewsCard from "../components/NewsCard";
@@ -9,13 +9,14 @@ import { timeAgo } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
 import { useToast } from "../context/ToastContext";
 import { useNewsFeed } from "../hooks/useNewsFeed";
+import { useArticle } from "../hooks/useArticle";
 
 const ASK_AI_CHIPS = ["Why does this matter?", "What happens next?", "Who is affected by this?"];
 
 function buildCannedReply(question, article) {
   const canned = {
     "Why does this matter?": `This story is significant because it directly affects ${NewsData.countryLabel(article.country)} and could influence related developments in ${NewsData.categoryLabel(article.category).toLowerCase()} over the coming months.`,
-    "What happens next?": "Reporting suggests follow-up developments are expected in the coming weeks — NewsMind AI will surface updates as new coverage comes in.",
+    "What happens next?": "Reporting suggests follow-up developments are expected in the coming weeks — NextTech Daily will surface updates as new coverage comes in.",
     "Who is affected by this?": "Based on the article, the most directly affected groups are outlined in the summary above — read the full body for specific details.",
   };
   return canned[question] || `Based on this article: ${article.aiSummary}`;
@@ -24,17 +25,49 @@ function buildCannedReply(question, article) {
 export default function NewsDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
+  const { article, isLoading, notFound, error } = useArticle(id);
   const { articles } = useNewsFeed();
   const { has, toggle } = useBookmarks();
   const { showToast } = useToast();
 
-  const article = useMemo(() => articles.find((a) => a.id === id), [articles, id]);
   const initialMode = searchParams.get("mode") === "simple" ? "simple" : "summary";
   const [aiMode, setAiMode] = useState(initialMode);
   const [thread, setThread] = useState([]);
   const [question, setQuestion] = useState("");
 
-  if (!article) {
+  if (isLoading) {
+    return (
+      <AppLayout title="Article" subtitle="News Details">
+        <div className="app-main">
+          <article className="article-wrap page-enter">
+            <div className="glass-panel" style={{ padding: "var(--space-10)", textAlign: "center" }}>
+              <p style={{ color: "var(--text-secondary)" }}>Loading story…</p>
+            </div>
+          </article>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <AppLayout title="Article" subtitle="News Details">
+        <div className="app-main">
+          <article className="article-wrap page-enter">
+            <div className="glass-panel" style={{ padding: "var(--space-10)", textAlign: "center" }}>
+              <h2 style={{ marginBottom: "var(--space-3)" }}>Couldn't load this story</h2>
+              <p style={{ color: "var(--text-secondary)", marginBottom: "var(--space-6)" }}>
+                Something went wrong reaching the server. Please try again in a moment.
+              </p>
+              <Link to="/dashboard" className="btn btn-primary">Back to Dashboard</Link>
+            </div>
+          </article>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (notFound || !article) {
     return (
       <AppLayout title="Article" subtitle="News Details" chatIntro={[{ from: "ai", text: "Want me to compare this story with similar coverage from other sources?" }]}>
         <div className="app-main">
@@ -55,7 +88,7 @@ export default function NewsDetails() {
   const isBookmarked = has(article.id);
   const sourceInitial = article.source.charAt(0);
   const body = NewsData.bodyFor(article.id).length ? NewsData.bodyFor(article.id) : [article.aiSummary];
-  const related = NewsData.related(article);
+  const related = NewsData.related(article, articles);
   const readMins = Math.max(2, Math.round(body.join(" ").split(" ").length / 200));
 
   const askQuestion = (q) => {
@@ -111,7 +144,11 @@ export default function NewsDetails() {
             <button className="btn-icon" aria-label="Share" onClick={handleShare}>
               <Icon name="share-2" />
             </button>
-            <a href="#" className="btn btn-ghost btn-sm"><Icon name="external-link" /> Original source</a>
+            {article.url ? (
+              <a href={article.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                <Icon name="external-link" /> Original source
+              </a>
+            ) : null}
           </div>
         </div>
 
@@ -170,8 +207,12 @@ export default function NewsDetails() {
         </div>
 
         <div className="article-source-link glass-panel">
-          <p>Reported by <strong>{article.source}</strong>. NewsMind AI summarizes and simplifies — always available to read in full from the original publisher.</p>
-          <a href="#" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>Read original <Icon name="external-link" /></a>
+          <p>Reported by <strong>{article.source}</strong>. NextTech Daily summarizes and simplifies — always available to read in full from the original publisher.</p>
+          {article.url ? (
+            <a href={article.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
+              Read original <Icon name="external-link" />
+            </a>
+          ) : null}
         </div>
 
         <div className="ask-ai-inline glass-panel">

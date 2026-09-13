@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
 
-export default function ChatWidget({ intro }) {
+export default function ChatWidget({ intro = [] }) {
   const [isOpen, setIsOpen] = useState(false);
   const panelRef = useRef(null);
   const fabRef = useRef(null);
@@ -33,7 +33,7 @@ export default function ChatWidget({ intro }) {
         <div className="chat-panel__head">
           <span className="icon"><Icon name="sparkles" /></span>
           <div>
-            <b>NewsMind Assistant</b>
+            <b>NextTech Daily Assistant</b>
             <p>Ask about any story</p>
           </div>
           <button className="chat-panel__close" aria-label="Close chat" onClick={() => setIsOpen(false)}>

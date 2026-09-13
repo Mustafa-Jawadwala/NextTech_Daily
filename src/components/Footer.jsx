@@ -9,7 +9,7 @@ export default function Footer() {
           <div className="footer__brand-col">
             <Link to="/" className="navbar__brand">
               <span className="navbar__brand-mark"><Icon name="radio" /></span>
-              News<span>Mind</span> AI
+              Next<span>Tech</span> Daily
             </Link>
             <p>Global news, distilled by AI — summarized, simplified, and explained in seconds.</p>
             <div className="footer__socials">
@@ -50,7 +50,7 @@ export default function Footer() {
         </div>
 
         <div className="footer__bottom">
-          <span>© 2026 NewsMind AI. All rights reserved.</span>
+          <span>© 2026 NextTech Daily. All rights reserved.</span>
           <div className="footer__bottom-links">
             <a href="#">Privacy</a>
             <a href="#">Terms</a>

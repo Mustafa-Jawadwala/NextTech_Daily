@@ -1,4 +1,4 @@
-/* NewsMind AI — Global stylesheet
+/* NextTech Daily — Global stylesheet
    Import order mirrors the original <link> order in each HTML page:
    base tokens/reset/type/layout/animations -> shared components -> pages */
 
@@ -23,6 +23,7 @@
 @import "./components/category-tabs.css";
 @import "./components/stock-ticker.css";
 @import "./components/chat-button.css";
+@import "./components/mobile-feature-panel.css";
 @import "./components/toast.css";
 
 /* Pages */
@@ -30,3 +31,7 @@
 @import "./pages/dashboard.css";
 @import "./pages/news-details.css";
 @import "./pages/profile.css";
+@import "./pages/browse.css";
+@import "./pages/digest.css";
+@import "./pages/assistant.css";
+@import "./pages/settings.css";

@@ -1,0 +1,155 @@
+/* ==========================================================================
+   Component: Mobile Feature Panel
+   Mobile/tablet-only compact access (Digest, Trending, Ask AI) — see
+   MobileFeaturePanel.jsx. Hidden entirely on desktop; only shown at the
+   same breakpoint (1300px) where dashboard.css already collapses the
+   sidebar below the feed, since that's the actual point the "pushed
+   far down the page" problem starts.
+   Visual language matches the existing off-canvas patterns already in
+   the app (sidebar.css's drawer + overlay, chat-button.css's z-index
+   tier) rather than inventing a new one.
+   ========================================================================== */
+
+.mobile-feature-panel {
+  display: none;
+}
+
+@media (max-width: 1300px) {
+  .mobile-feature-panel {
+    display: block;
+  }
+
+  .mobile-feature-panel__tabs {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .mobile-feature-panel__tab {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    background: var(--surface-glass);
+    backdrop-filter: blur(var(--blur-glass));
+    -webkit-backdrop-filter: blur(var(--blur-glass));
+    border: 1px solid var(--border);
+    border-right: none;
+    color: var(--text-secondary);
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .mobile-feature-panel__tab svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .mobile-feature-panel__tab span {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .mobile-feature-panel__tab.is-active {
+    background: var(--color-gold-soft);
+    color: var(--color-gold-500);
+    border-color: rgba(255, 106, 61, 0.35);
+  }
+
+  .mobile-feature-panel__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 115;
+    background: rgba(0, 0, 0, 0.5);
+    border: none;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  .mobile-feature-panel__backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mobile-feature-panel__drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 120;
+    width: min(360px, 88vw);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-elevated);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .mobile-feature-panel__drawer.is-open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .mobile-feature-panel__drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-5) var(--space-5) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mobile-feature-panel__drawer-head b {
+    font-size: var(--fs-md);
+    color: var(--text-primary);
+  }
+
+  .mobile-feature-panel__close {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--text-muted);
+  }
+
+  .mobile-feature-panel__close:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+  }
+
+  .mobile-feature-panel__drawer-body {
+    padding: var(--space-5);
+    overflow-y: auto;
+  }
+
+  /* On mobile/tablet the rail's content is reached via this drawer
+     instead — hide the original bottom-of-feed sidebar so the same
+     three cards aren't shown twice, and so the page itself is shorter
+     (the actual "pushed far down" fix, not just an added shortcut). */
+  .rail {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .mobile-feature-panel__tab span {
+    display: none;
+  }
+
+  .mobile-feature-panel__tab {
+    padding: var(--space-3);
+  }
+}

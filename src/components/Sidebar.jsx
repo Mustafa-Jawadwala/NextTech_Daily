@@ -24,7 +24,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <span className="sidebar__brand-mark">
             <Icon name="radio" />
           </span>
-          News<span>Mind</span> AI
+          Next<span>Tech</span> Daily
         </Link>
 
         <span className="sidebar__section-label">Menu</span>

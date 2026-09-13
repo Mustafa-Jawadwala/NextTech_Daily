@@ -1,0 +1,95 @@
+/* ==========================================================================
+   Page: Daily Digest
+   Reading-focused list, not cards — meant to feel like a briefing you
+   scan top to bottom, not a feed you browse.
+   ========================================================================== */
+
+.digest-content {
+  max-width: 720px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6) var(--fab-clearance);
+}
+
+.digest-header {
+  text-align: center;
+  margin-bottom: var(--space-10);
+}
+
+.digest-header .eyebrow {
+  justify-content: center;
+}
+
+.digest-header h1 {
+  font-size: var(--fs-2xl);
+  margin-top: var(--space-3);
+}
+
+.digest-header p {
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.digest-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.digest-item {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.digest-item:last-child {
+  border-bottom: none;
+}
+
+.digest-item__index {
+  flex-shrink: 0;
+  width: 32px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--color-gold-500);
+  font-weight: 700;
+}
+
+.digest-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.digest-item__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.digest-item__body h3 {
+  font-size: var(--fs-md);
+  margin-bottom: var(--space-2);
+}
+
+.digest-item__body h3 a {
+  color: inherit;
+}
+
+.digest-item__body h3 a:hover {
+  color: var(--color-gold-500);
+}
+
+.digest-item__body p {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .digest-item {
+    gap: var(--space-3);
+  }
+}

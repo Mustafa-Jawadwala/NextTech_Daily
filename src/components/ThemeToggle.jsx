@@ -7,17 +7,13 @@ export default function ThemeToggle() {
 
   return (
     <button
-      className={`theme-toggle ${isLight ? "is-light" : ""}`}
+      className="theme-toggle"
       onClick={toggleTheme}
-      aria-label="Toggle dark and light mode"
+      aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
       role="switch"
       aria-checked={isLight}
     >
-      <span className="theme-toggle__icons">
-        <Icon name="sun" />
-        <Icon name="moon" />
-      </span>
-      <span className="theme-toggle__knob" />
+      <Icon name={isLight ? "sun" : "moon"} />
     </button>
   );
 }

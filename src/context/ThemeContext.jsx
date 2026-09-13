@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-const THEME_KEY = "newsmind:theme";
+const THEME_KEY = "nexttech:theme";
 const ThemeContext = createContext(null);
 
 function getInitialTheme() {

@@ -1,8 +1,10 @@
 /**
  * NewsMind AI — Enrichment Cache
  * In-memory only (resets on server restart) — fine for a demo/coursework
- * deployment. Keyed by newsdata.io's article_id so the same story fetched
- * on a later poll doesn't re-spend Gemini/Google Fact Check quota.
+ * deployment. Keyed by the normalized article's `id` (see
+ * providers/newsData.js) so the same story fetched on a later poll
+ * doesn't re-spend Gemini/Google Fact Check quota, regardless of which
+ * news provider produced it.
  * FIFO-evicts once it gets too large so long-running servers don't leak
  * memory.
  */

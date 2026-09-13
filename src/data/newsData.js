@@ -10,8 +10,11 @@ export const NewsData = {
   countryLabel: (code) => COUNTRIES.find((c) => c.code === code)?.label || code,
   categoryIcon: (id) => CATEGORIES.find((c) => c.id === id)?.icon || "tag",
   bodyFor: (id) => ARTICLE_CONTENT[id] || [],
-  related: (article, limit = 3) =>
-    ARTICLES.filter((a) => a.category === article.category && a.id !== article.id).slice(0, limit),
+  // Takes the current (live) article list explicitly rather than reading
+  // the mock ARTICLES array, so "related stories" for a real backend
+  // article is drawn from other real articles, not mock ones.
+  related: (article, articles, limit = 3) =>
+    articles.filter((a) => a.category === article.category && a.id !== article.id).slice(0, limit),
 };
 
 export const SENTIMENT_ICON = {
