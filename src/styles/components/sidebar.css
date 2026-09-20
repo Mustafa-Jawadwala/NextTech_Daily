@@ -84,7 +84,34 @@
   color: var(--text-secondary);
   transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
   position: relative;
+  width: 100%;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
 }
+
+.sidebar__link--expandable {
+  justify-content: space-between;
+}
+
+.sidebar__link-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--dur-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.sidebar__link--expandable.is-open .sidebar__link-chevron {
+  transform: rotate(180deg);
+}
+
+.sidebar__trending-panel {
+  padding: var(--space-2) 0 var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
 
 .sidebar__link svg {
   width: 18px;

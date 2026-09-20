@@ -45,12 +45,12 @@ async function ensureIndexes(db) {
     // duplicate-safe. Descending on publishedAt for getRecentArticles().
     await db.collection("articles").createIndex({ id: 1 }, { unique: true });
     await db.collection("articles").createIndex({ publishedAt: -1 });
-    // Sparse (skips docs with no url), NOT unique — this backs the
-    // ingestion dedup check (articleExists) so a URL lookup doesn't
-    // scan the collection. Not unique because dedup here is a basic
-    // "have we seen this id or url" check, not a hard constraint —
-    // articleExists() is what actually prevents duplicate processing.
-    await db.collection("articles").createIndex({ url: 1 }, { sparse: true });
+    // Sparse unique on normalizedUrl — this is the hard database-level
+    // constraint that prevents duplicate documents from ever being
+    // created, even if the ingestion-level check misses (e.g. two
+    // concurrent runs racing). The sparse option means articles with
+    // no URL (rare) still get through.
+    await db.collection("articles").createIndex({ normalizedUrl: 1 }, { unique: true, sparse: true });
     indexesEnsured = true;
     console.log("[NextTech Daily] MongoDB indexes ensured");
   } catch (err) {

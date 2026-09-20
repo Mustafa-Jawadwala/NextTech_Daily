@@ -13,6 +13,7 @@ dist
 dist-ssr
 *.local
 .env
+server/.env
 
 # Editor directories and files
 .vscode/*
@@ -24,3 +25,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local testing / verification scripts
+test_*.cjs
+verify_*.cjs
+debug_*.cjs
+
+# Local development artifacts
+*.zip
+backup_*.txt
+response.json
+zip_src_files.txt

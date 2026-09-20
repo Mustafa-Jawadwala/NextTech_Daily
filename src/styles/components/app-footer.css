@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Component: App Footer
+   Minimal, single-row footer for the logged-in app — deliberately much
+   lighter than Landing's marketing Footer (footer.css/.footer), which
+   stays as-is for the landing page only. This one just needs to close
+   out the page without competing with it.
+   ========================================================================== */
+
+.app-footer {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-10);
+}
+
+.app-footer__inner {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.app-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.app-footer__brand span {
+  color: var(--color-gold-500);
+}
+
+.app-footer__brand-mark {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-gold-soft);
+  color: var(--color-gold-500);
+}
+
+.app-footer__brand-mark svg {
+  width: 13px;
+  height: 13px;
+}
+
+.app-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.app-footer__links a {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.app-footer__links a:hover {
+  color: var(--color-gold-500);
+}
+
+.app-footer__copyright {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+  .app-footer__inner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-5);
+  }
+
+  .app-footer__links {
+    gap: var(--space-4);
+    row-gap: var(--space-2);
+  }
+}

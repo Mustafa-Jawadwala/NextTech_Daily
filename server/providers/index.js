@@ -20,12 +20,13 @@
  * task actually starts.
  */
 const newsData = require("./newsData");
+const gnews = require("./gnews");
 
 const PROVIDER_NAME = process.env.NEWS_PROVIDER || "newsdata";
 
 const PROVIDERS = {
   newsdata: newsData,
-  // gnews: require("./gnews"), // future provider — same fetchArticles() contract
+  gnews: gnews,
 };
 
 function getProvider() {

@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { normalizeUrl } = require("../db/urlNormalizer");
 
 const ENDPOINT = "https://newsdata.io/api/1/latest";
 
@@ -44,12 +45,14 @@ function isAbsoluteHttpUrl(value) {
 }
 
 function normalize(raw, index) {
+  const rawUrl = isAbsoluteHttpUrl(raw.link) ? raw.link : null;
   return {
     id: raw.article_id || raw.link || `newsdata-${index}`,
     title: raw.title || "Untitled",
     description: raw.description || "",
     content: raw.content || raw.description || "",
-    url: isAbsoluteHttpUrl(raw.link) ? raw.link : null,
+    url: rawUrl,
+    normalizedUrl: rawUrl ? normalizeUrl(rawUrl) : null,
     image: raw.image_url || null,
     publishedAt: raw.pubDate || new Date().toISOString(),
     source: {
@@ -67,12 +70,20 @@ function normalize(raw, index) {
  * a network/API failure — the caller (server.js) decides how to degrade
  * the /api/news response.
  */
-async function fetchArticles() {
+async function fetchArticles(params = {}) {
   const apiKey = process.env.NEWSDATA_API_KEY;
   if (!apiKey) throw new Error("NEWSDATA_API_KEY not configured");
 
+  const requestParams = {
+    apikey: apiKey,
+    language: params.language || "en",
+  };
+  if (params.country) requestParams.country = params.country;
+  if (params.category) requestParams.category = params.category;
+  if (params.keyword) requestParams.keyword = params.keyword;
+
   const response = await axios.get(ENDPOINT, {
-    params: { apikey: apiKey, language: "en" },
+    params: requestParams,
     timeout: 30000,
   });
 

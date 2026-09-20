@@ -1,4 +1,5 @@
 const { getDb } = require("./mongodb");
+const { normalizeUrl } = require("./urlNormalizer");
 
 const COLLECTION = "articles";
 
@@ -24,17 +25,118 @@ async function findArticleById(id) {
 
 /**
  * Duplicate check for ingestion — true if an article with this `id` OR
- * this `url` is already stored. `url` is optional (some articles have
- * none); when absent, only `id` is checked. Used before persisting/
- * enriching an incoming article so genuinely-existing stories are
- * skipped rather than re-processed.
+ * this normalized `url` is already stored. `url` is optional (some
+ * articles have none); when absent, only `id` is checked.
+ *
+ * URL comparison uses the normalized form (tracking params, www, trailing
+ * slash, fragments stripped) so the same story arriving with slightly
+ * different URL decorations on subsequent polls is still caught — e.g.
+ *
+ *   https://example.com/article?utm_source=rss
+ *   https://www.example.com/article?utm_source=twitter&utm_medium=social
+ *
+ * …are treated as the same URL. The normalized value is also stored on
+ * the document (as `normalizedUrl`) at write time, so this lookup uses an
+ * indexed field rather than re-normalizing at read time.
+ *
+ * Used before persisting/enriching an incoming article so genuinely-
+ * existing stories are skipped rather than re-processed.
  */
 async function articleExists({ id, url }) {
   const db = await getDb();
-  const query = url ? { $or: [{ id }, { url }] } : { id };
+  const normalized = normalizeUrl(url);
+  const query = normalized ? { $or: [{ id }, { normalizedUrl: normalized }] } : { id };
   const existing = await db.collection(COLLECTION).findOne(query, { projection: { _id: 1 } });
   return !!existing;
 }
+
+/**
+ * Looks up an existing article by normalized URL (when the incoming `id`
+ * differs but the story is the same). Used during ingestion to reconcile
+ * an incoming article onto the correct existing document, even when the
+ * provider assigned it a fresh `id` this poll but the same `url`.
+ *
+ * Returns the existing document's `id` (for upsert) or `null` if none
+ * found by URL.
+ */
+async function findExistingByNormalizedUrl(url) {
+  const db = await getDb();
+  const normalized = normalizeUrl(url);
+  if (!normalized) return null;
+  const existing = await db.collection(COLLECTION).findOne(
+    { normalizedUrl: normalized },
+    { projection: { _id: 0, id: 1, url: 1, title: 1, publishedAt: 1 } }
+  );
+  return existing;
+}
+
+/**
+ * Finds the best candidate for a near-duplicate of the given article by
+ * title similarity within the same source, excluding the article's own id.
+ * Uses a simple normalized-title prefix + word-overlap check: conservative
+ * by design to avoid false-positive deduplication of unrelated stories
+ * that happen to share a few words.
+ *
+ * Returns the existing document or null.
+ */
+function normalizeTitleForCompare(title) {
+  if (!title) return "";
+  return title
+    .toLowerCase()
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Simple word-set Jaccard similarity on two normalized title strings. */
+function titleSimilarity(a, b) {
+  const na = normalizeTitleForCompare(a).split(" ").filter(Boolean);
+  const nb = normalizeTitleForCompare(b).split(" ").filter(Boolean);
+  if (na.length === 0 || nb.length === 0) return 0;
+
+  const setA = new Set(na);
+  const setB = new Set(nb);
+  const intersect = [...setA].filter((w) => setB.has(w)).length;
+  const union = new Set([...setA, ...setB]).size;
+  return union === 0 ? 0 : intersect / union;
+}
+
+/**
+ * Finds the most similar existing article by title within the same
+ * source name, excluding a given article id. Used as a fallback
+ * dedup path when neither `id` nor `normalizedUrl` matches.
+ *
+ * Returns the best candidate document or null if no sufficiently
+ * similar article exists.
+ */
+async function findArticleByTitleSimilarity(article) {
+  const db = await getDb();
+  const sourceName = article.source?.name || null;
+  if (!sourceName) return null;
+
+  // Only look at recent articles to bound the query cost.
+  const recent = await db
+    .collection(COLLECTION)
+    .find({ source: { name: sourceName }, id: { $ne: article.id } })
+    .sort({ publishedAt: -1 })
+    .limit(20)
+    .toArray();
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const candidate of recent) {
+    const score = titleSimilarity(article.title, candidate.title || "");
+    if (score > bestScore && score >= TITLE_SIMILARITY_THRESHOLD) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+
+  return best;
+}
+
+const TITLE_SIMILARITY_THRESHOLD = 0.9;
 
 /**
  * Plain insert. Duplicate-safe: if an article with this `id` already
@@ -43,11 +145,18 @@ async function articleExists({ id, url }) {
  * logic. Prefer `upsertArticle` for the live news flow, where you also
  * want to refresh an existing document (e.g. with new enrichment)
  * rather than just skip it.
+ *
+ * At insert time we also compute and store `normalizedUrl` for fast
+ * URL-based duplicate checks on subsequent polls.
  */
 async function insertArticle(article) {
   const db = await getDb();
+  const toInsert = {
+    ...article,
+    ...(article.url && { normalizedUrl: normalizeUrl(article.url) }),
+  };
   try {
-    await db.collection(COLLECTION).insertOne(article);
+    await db.collection(COLLECTION).insertOne(toInsert);
     return { inserted: true, duplicate: false };
   } catch (err) {
     if (err.code === 11000) {
@@ -62,12 +171,20 @@ async function insertArticle(article) {
  * used by the live news flow: the same story fetched again on a later
  * poll just updates its existing document (e.g. with fresh enrichment)
  * instead of erroring or creating a second copy.
+ *
+ * At upsert time we also refresh the stored `normalizedUrl` field so
+ * URL-based lookups stay current if the provider ever changes how it
+ * constructs links for the same story.
  */
 async function upsertArticle(article) {
   const db = await getDb();
+  const toUpsert = {
+    ...article,
+    ...(article.url && { normalizedUrl: normalizeUrl(article.url) }),
+  };
   await db.collection(COLLECTION).updateOne(
     { id: article.id },
-    { $set: article },
+    { $set: toUpsert },
     { upsert: true }
   );
 }
@@ -92,4 +209,5 @@ async function getRecentArticles({ limit = 50 } = {}) {
     .toArray();
 }
 
-module.exports = { findArticleById, articleExists, insertArticle, upsertArticle, getRecentArticles };
+module.exports = { findArticleById, articleExists, findExistingByNormalizedUrl, insertArticle, upsertArticle, getRecentArticles, findArticleByTitleSimilarity, normalizeTitleForCompare, titleSimilarity };
+

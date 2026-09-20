@@ -4,10 +4,9 @@ import AppLayout from "../components/AppLayout";
 import CategoryTabs from "../components/CategoryTabs";
 import NewsCard from "../components/NewsCard";
 import StockTicker from "../components/StockTicker";
-import MobileFeaturePanel from "../components/MobileFeaturePanel";
 import { DigestTeaserCard, TrendingTopicsCard, AskAiTeaserCard } from "../components/HomeRailCards";
 import { useNewsFeed } from "../hooks/useNewsFeed";
-
+import { getTrendingArticles } from "../lib/utils";
 const CHAT_INTRO = [
   { from: "ai", text: "Hi Alex — want a quick recap of today's top AI and tech stories?" },
   { from: "user", text: "Yes, keep it short." },
@@ -27,7 +26,7 @@ export default function Dashboard() {
     return activeCategory === "all" ? sorted : sorted.filter((a) => a.category === activeCategory);
   }, [articles, activeCategory]);
 
-  const trending = useMemo(() => articles.filter((a) => a.trending).slice(0, 5), [articles]);
+  const trending = useMemo(() => getTrendingArticles(articles), [articles]);
 
   return (
     <AppLayout title="Alex Morgan" subtitle="Welcome back" chatIntro={CHAT_INTRO}>
@@ -57,7 +56,6 @@ export default function Dashboard() {
           </aside>
         </div>
 
-        <MobileFeaturePanel trending={trending} />
       </div>
     </AppLayout>
   );

@@ -13,15 +13,6 @@ import { useArticle } from "../hooks/useArticle";
 
 const ASK_AI_CHIPS = ["Why does this matter?", "What happens next?", "Who is affected by this?"];
 
-function buildCannedReply(question, article) {
-  const canned = {
-    "Why does this matter?": `This story is significant because it directly affects ${NewsData.countryLabel(article.country)} and could influence related developments in ${NewsData.categoryLabel(article.category).toLowerCase()} over the coming months.`,
-    "What happens next?": "Reporting suggests follow-up developments are expected in the coming weeks — NextTech Daily will surface updates as new coverage comes in.",
-    "Who is affected by this?": "Based on the article, the most directly affected groups are outlined in the summary above — read the full body for specific details.",
-  };
-  return canned[question] || `Based on this article: ${article.aiSummary}`;
-}
-
 export default function NewsDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -34,6 +25,7 @@ export default function NewsDetails() {
   const [aiMode, setAiMode] = useState(initialMode);
   const [thread, setThread] = useState([]);
   const [question, setQuestion] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
 
   if (isLoading) {
     return (
@@ -91,12 +83,28 @@ export default function NewsDetails() {
   const related = NewsData.related(article, articles);
   const readMins = Math.max(2, Math.round(body.join(" ").split(" ").length / 200));
 
-  const askQuestion = (q) => {
-    if (!q.trim()) return;
-    setThread((prev) => [...prev, { from: "user", text: q }]);
-    setTimeout(() => {
-      setThread((prev) => [...prev, { from: "ai", text: buildCannedReply(q, article) }]);
-    }, 400);
+  const askQuestion = async (q) => {
+    if (!q.trim() || isAsking) return;
+    const userMsg = q.trim();
+    setThread((prev) => [...prev, { from: "user", text: userMsg }]);
+    setIsAsking(true);
+    try {
+      const res = await fetch("/api/assistant/article", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ articleId: article.id, message: userMsg }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setThread((prev) => [...prev, { from: "ai", text: data.reply }]);
+      } else {
+        setThread((prev) => [...prev, { from: "ai", text: data.error || "Sorry, I couldn't answer that right now." }]);
+      }
+    } catch {
+      setThread((prev) => [...prev, { from: "ai", text: "Sorry, I couldn't reach the assistant right now. Please try again." }]);
+    } finally {
+      setIsAsking(false);
+    }
   };
 
   const handleBookmark = () => {
@@ -225,7 +233,7 @@ export default function NewsDetails() {
           </div>
           <div className="ask-ai-chips">
             {ASK_AI_CHIPS.map((chip) => (
-              <button className="ask-ai-chip" key={chip} onClick={() => askQuestion(chip)}>
+              <button className="ask-ai-chip" key={chip} onClick={() => askQuestion(chip)} disabled={isAsking}>
                 {chip === "Who is affected by this?" ? "Who is affected?" : chip}
               </button>
             ))}
@@ -234,6 +242,11 @@ export default function NewsDetails() {
             {thread.map((bubble, i) => (
               <div className={`chat-bubble chat-bubble--${bubble.from}`} key={i}>{bubble.text}</div>
             ))}
+            {isAsking && (
+              <div className="chat-bubble chat-bubble--ai">
+                <div className="typing-indicator"><span></span><span></span><span></span></div>
+              </div>
+            )}
           </div>
           <form
             className="ask-ai-inline__form"
@@ -249,8 +262,9 @@ export default function NewsDetails() {
               autoComplete="off"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
+              disabled={isAsking}
             />
-            <button type="submit" className="btn btn-primary"><Icon name="send" /></button>
+            <button type="submit" className="btn btn-primary" disabled={isAsking}><Icon name="send" /></button>
           </form>
         </div>
 

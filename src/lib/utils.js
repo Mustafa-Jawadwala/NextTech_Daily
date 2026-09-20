@@ -1,5 +1,5 @@
 /**
- * NextTech Daily — Shared utilities
+ * NextTechDaily — Shared utilities
  */
 
 /** Format a Date (or ISO string) as a relative "time ago" string. */
@@ -42,4 +42,11 @@ export function countryFlag(code) {
   return code
     .toUpperCase()
     .replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
+}
+
+/** The top N trending articles from a live feed — shared by Dashboard's
+ * rail and the Sidebar's mobile/tablet "Trending Topics" section, so
+ * both read the same definition of "trending" instead of two copies. */
+export function getTrendingArticles(articles, limit = 5) {
+  return articles.filter((a) => a.trending).slice(0, limit);
 }

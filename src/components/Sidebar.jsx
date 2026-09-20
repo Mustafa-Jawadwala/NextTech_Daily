@@ -1,5 +1,9 @@
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Icon from "./Icon";
+import { TrendingTopicsCard } from "./HomeRailCards";
+import { useNewsFeed } from "../hooks/useNewsFeed";
+import { getTrendingArticles } from "../lib/utils";
 
 const MAIN_LINKS = [
   { to: "/dashboard", label: "Home", icon: "home" },
@@ -16,6 +20,15 @@ const AI_LINKS = [
 
 export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
+  const [isTrendingOpen, setIsTrendingOpen] = useState(false);
+
+  // Reuses the same data source (useNewsFeed) and the same component
+  // (TrendingTopicsCard) as the desktop homepage rail — no separate
+  // fetch/filter logic duplicated here, just a different place to show
+  // it. This is how Trending Topics stays reachable on mobile/tablet,
+  // where the homepage rail is hidden (see dashboard.css).
+  const { articles } = useNewsFeed();
+  const trending = useMemo(() => getTrendingArticles(articles), [articles]);
 
   return (
     <>
@@ -41,7 +54,7 @@ export default function Sidebar({ isOpen, onClose }) {
           ))}
         </nav>
 
-        <span className="sidebar__section-label">AI Tools</span>
+        <span className="sidebar__section-label">Quick Access</span>
         <nav className="sidebar__nav">
           {AI_LINKS.map((link) => (
             <Link
@@ -53,6 +66,21 @@ export default function Sidebar({ isOpen, onClose }) {
               <Icon name={link.icon} /> {link.label}
             </Link>
           ))}
+
+          <button
+            type="button"
+            className={`sidebar__link sidebar__link--expandable ${isTrendingOpen ? "is-open" : ""}`}
+            onClick={() => setIsTrendingOpen((v) => !v)}
+            aria-expanded={isTrendingOpen}
+          >
+            <Icon name="flame" /> Trending Topics
+            <Icon name="chevron-down" className="sidebar__link-chevron" />
+          </button>
+          {isTrendingOpen && (
+            <div className="sidebar__trending-panel">
+              <TrendingTopicsCard trending={trending} showHeading={false} />
+            </div>
+          )}
         </nav>
 
         <div className="sidebar__spacer" />
