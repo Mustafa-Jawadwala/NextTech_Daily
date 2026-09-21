@@ -44,13 +44,15 @@
   text-align: center;
 }
 
-/* Glassmorphism surface — used by cards, dropdowns, modals, the navbar */
+/* Editorial surface — formerly a glassmorphism panel. Now a solid surface
+   with a thin border and faint shadow so panels/dropdowns/modals on pages
+   not yet redesigned read as editorial rather than glassy. Class name kept
+   to avoid churn across un-redesigned pages. */
 .glass-panel {
-  background: var(--surface-glass);
+  background: var(--surface);
   border: 1px solid var(--border);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .grid {
@@ -94,4 +96,269 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ==========================================================================
+   Editorial Light — reusable foundation primitives
+   Established here for later phases. These are intentionally NOT wired into
+   the major pages yet; they define the visual language the Home / feed /
+   article redesigns will build on. All accept real article data when used —
+   nothing here hardcodes example content.
+   ========================================================================== */
+
+/* Thin editorial separator */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: var(--space-6) 0;
+}
+
+.divider--tight {
+  margin: var(--space-4) 0;
+}
+
+/* Section header: eyebrow + serif title + optional trailing action */
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-6);
+}
+
+.section-header__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin-top: var(--space-2);
+}
+
+.section-header__action {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-gold-500);
+}
+
+/* Lead story: large media + editorial overlay/meta + serif headline + lede */
+.lead-story {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.lead-story__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-hover);
+}
+
+.lead-story__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lead-story__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.lead-story__meta .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.lead-story__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-3xl);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.lead-story__lede {
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 60ch;
+}
+
+/* Compact story: dense list row for "latest" columns */
+.story-compact {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.story-compact__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.story-compact__meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.story-compact__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.story-compact__thumb {
+  flex-shrink: 0;
+  width: 88px;
+  height: 66px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-hover);
+}
+
+.story-compact__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Editorial tabs (segmented, underline-active) */
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs__tab {
+  position: relative;
+  padding: var(--space-3) 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.tabs__tab:hover {
+  color: var(--text-primary);
+}
+
+.tabs__tab.is-active {
+  color: var(--text-primary);
+}
+
+.tabs__tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--color-gold-500);
+}
+
+/* Generic editorial badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+
+/* Data-state blocks: loading / empty / error */
+.state-loading,
+.state-empty,
+.state-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-16) var(--space-6);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.state-loading__title,
+.state-empty__title,
+.state-error__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.state-empty p,
+.state-error p,
+.state-loading p {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  max-width: 42ch;
+}
+
+.state-error__title {
+  color: var(--color-negative);
+}
+
+/* Skeleton shimmer for loading blocks */
+.state-loading__bar {
+  width: 100%;
+  max-width: 280px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--surface-hover), var(--border), var(--surface-hover));
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (max-width: 640px) {
+  .lead-story__title {
+    font-size: var(--fs-2xl);
+  }
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
 }

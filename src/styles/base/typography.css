@@ -1,13 +1,15 @@
 /* ==========================================================================
-   NextTech Daily — Typography
-   Display: Bricolage Grotesque — a characterful grotesk with masthead
-            energy, used sparingly for headlines and the wordmark.
+   NextTech Daily — Typography (Editorial Light)
+   Serif:   Newsreader — editorial headlines (lead story, article titles,
+            major section titles). Opt-in via .headline / .font-serif, so
+            legacy page layouts aren't disturbed.
+   Display: Bricolage Grotesque — the wordmark and UI display accents.
    Body:    Figtree — humanist, high x-height, easy long-form reading.
    Mono:    JetBrains Mono — datelines, timestamps, category codes, bylines.
             This is what gives the product its "wire service" texture.
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap");
 
 h1,
 h2,
@@ -42,6 +44,34 @@ p {
   color: var(--text-secondary);
 }
 
+/* ---- Editorial serif headlines (opt-in) ----
+   Newsreader carries the publication's editorial voice. Applied explicitly
+   via these helpers rather than globally on h1–h4, so existing page layouts
+   (not yet redesigned) keep their current sans headings until each page is
+   moved onto the Editorial Light system in a later phase. */
+.headline,
+.font-serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.headline {
+  font-size: var(--fs-2xl);
+}
+
+.headline--lead {
+  font-size: var(--fs-3xl);
+  line-height: 1.06;
+}
+
+.headline--sm {
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+}
+
 .font-mono,
 .eyebrow,
 .dateline,
@@ -52,7 +82,9 @@ p {
 }
 
 /* Eyebrow: small wire-style label used above section headings & masthead
-   strapline. Uppercase + mono reads like a press classification tag. */
+   strapline. Uppercase + mono reads like a press classification tag. In
+   Editorial Light it's muted with a thin accent rule rather than a glowing
+   dot, so it reads as a classification, not a badge. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -60,16 +92,15 @@ p {
   font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--color-gold-500);
+  color: var(--text-muted);
 }
 
 .eyebrow::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 18px;
+  height: 2px;
+  border-radius: 0;
   background: var(--color-gold-500);
-  box-shadow: 0 0 0 3px var(--color-gold-soft);
 }
 
 .dateline,
@@ -85,9 +116,8 @@ p {
   line-height: 1.6;
 }
 
+/* Retained for compatibility; toned to a solid editorial accent rather than
+   a multi-stop gradient. */
 .text-gradient {
-  background: linear-gradient(100deg, var(--color-gold-400), var(--color-gold-500) 55%, var(--color-cyan-500));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-gold-500);
 }

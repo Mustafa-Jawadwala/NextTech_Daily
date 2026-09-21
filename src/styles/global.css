@@ -25,9 +25,11 @@
 @import "./components/chat-button.css";
 @import "./components/mobile-feature-panel.css";
 @import "./components/toast.css";
+@import "./components/account-prompt.css";
 
 /* Pages */
 @import "./pages/landing.css";
+@import "./pages/login.css";
 @import "./pages/dashboard.css";
 @import "./pages/news-details.css";
 @import "./pages/profile.css";

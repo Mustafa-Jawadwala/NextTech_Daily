@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import Toggle from "../components/Toggle";
 import { useTheme } from "../context/ThemeContext";
@@ -34,20 +34,12 @@ export default function Settings() {
       <div className="settings-content page-enter">
         <div className="settings-section glass-panel">
           <h2>Account</h2>
-          <div className="settings-field">
-            <label>Name</label>
-            <input type="text" defaultValue="Alex Morgan" disabled />
-          </div>
-          <div className="settings-field">
-            <label>Email</label>
-            <input type="email" defaultValue="alex@newsmind.ai" disabled />
-          </div>
           <div className="settings-row">
             <div>
-              <div className="settings-row__label">Free plan</div>
-              <div className="settings-row__desc">Upgrade for unlimited AI summaries and fact-checks</div>
+              <div className="settings-row__label">You're browsing as a guest</div>
+              <div className="settings-row__desc">Sign in to save stories and manage your preferences. Reading is always free.</div>
             </div>
-            <button className="btn btn-primary btn-sm">Upgrade</button>
+            <Link to="/login" className="btn btn-primary btn-sm">Sign in</Link>
           </div>
         </div>
 

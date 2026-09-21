@@ -21,30 +21,34 @@ export default function ProfileDropdown() {
     };
   }, []);
 
+  // Anonymous state only — there is no real authentication backend yet, so we
+  // deliberately do NOT render a signed-in user, avatar, plan, or logout.
+  // Sign in routes to the (real UI, no fake auth) /login page. Structured so a
+  // real authenticated menu can replace this once auth exists.
   return (
     <div className={`profile-dropdown ${isOpen ? "is-open" : ""}`} ref={ref}>
+      <Link to="/login" className="btn btn-ghost btn-sm profile-dropdown__signin">
+        <Icon name="user" /> Sign in
+      </Link>
       <button
         className="profile-dropdown__trigger"
+        aria-label="Account menu"
+        aria-expanded={isOpen}
         onClick={(e) => {
           e.stopPropagation();
           setIsOpen((v) => !v);
         }}
       >
-        <img src="https://i.pravatar.cc/64?img=68" alt="" />
         <Icon name="chevron-down" />
       </button>
       <div className="profile-dropdown__menu">
         <div className="profile-dropdown__head">
-          <img src="https://i.pravatar.cc/64?img=68" alt="" />
-          <div>
-            <b>Alex Morgan</b>
-            <span>Free plan</span>
-          </div>
+          <b>Your account</b>
+          <span>Sign in for personal features</span>
         </div>
-        <Link to="/profile" onClick={() => setIsOpen(false)}><Icon name="user" /> Profile</Link>
-        <Link to="/settings" onClick={() => setIsOpen(false)}><Icon name="settings" /> Settings</Link>
-        <Link to="/bookmarks" onClick={() => setIsOpen(false)}><Icon name="bookmark" /> Bookmarks</Link>
-        <button className="danger"><Icon name="log-out" /> Log out</button>
+        <Link to="/login" onClick={() => setIsOpen(false)}><Icon name="user" /> Sign in</Link>
+        <Link to="/login" onClick={() => setIsOpen(false)}><Icon name="user-plus" /> Create account</Link>
+        <Link to="/dashboard" onClick={() => setIsOpen(false)}><Icon name="book-open" /> Continue browsing</Link>
       </div>
     </div>
   );

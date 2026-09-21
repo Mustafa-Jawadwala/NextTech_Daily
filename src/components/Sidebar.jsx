@@ -5,17 +5,25 @@ import { TrendingTopicsCard } from "./HomeRailCards";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import { getTrendingArticles } from "../lib/utils";
 
-const MAIN_LINKS = [
+// Publication-style section index. Routes are unchanged — only the grouping
+// and labels are editorial. Countries (/countries stays a working route) and
+// Market Intelligence (no page yet) are intentionally not surfaced here in
+// this phase; their navigation role is decided in later phases.
+const DISCOVER_LINKS = [
   { to: "/dashboard", label: "Home", icon: "home" },
   { to: "/news", label: "Global News", icon: "globe" },
   { to: "/categories", label: "Categories", icon: "shapes" },
-  { to: "/countries", label: "Countries", icon: "map" },
-  { to: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
 ];
 
-const AI_LINKS = [
+const UNDERSTAND_LINKS = [
   { to: "/ai-assistant", label: "AI Assistant", icon: "bot" },
   { to: "/digest", label: "Daily Digest", icon: "mail" },
+];
+
+const UTILITY_LINKS = [
+  { to: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
+  { to: "/profile", label: "Profile", icon: "user" },
+  { to: "/settings", label: "Settings", icon: "settings" },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -40,9 +48,9 @@ export default function Sidebar({ isOpen, onClose }) {
           Next<span>Tech</span> Daily
         </Link>
 
-        <span className="sidebar__section-label">Menu</span>
+        <span className="sidebar__section-label">Discover</span>
         <nav className="sidebar__nav">
-          {MAIN_LINKS.map((link) => (
+          {DISCOVER_LINKS.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -54,9 +62,9 @@ export default function Sidebar({ isOpen, onClose }) {
           ))}
         </nav>
 
-        <span className="sidebar__section-label">Quick Access</span>
+        <span className="sidebar__section-label">Understand</span>
         <nav className="sidebar__nav">
-          {AI_LINKS.map((link) => (
+          {UNDERSTAND_LINKS.map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -83,23 +91,34 @@ export default function Sidebar({ isOpen, onClose }) {
           )}
         </nav>
 
+        <span className="sidebar__section-label">Utility</span>
+        <nav className="sidebar__nav">
+          {UTILITY_LINKS.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`sidebar__link ${location.pathname === link.to ? "is-active" : ""}`}
+              onClick={onClose}
+            >
+              <Icon name={link.icon} /> {link.label}
+            </Link>
+          ))}
+        </nav>
+
         <div className="sidebar__spacer" />
 
-        <div className="sidebar__upgrade">
-          <p><strong>You're on the Free plan.</strong> Upgrade for unlimited AI summaries.</p>
-          <Link to="/settings" className="btn btn-primary btn-sm btn-block" onClick={onClose}>
-            Upgrade
-          </Link>
+        <div className="sidebar__account">
+          <p className="sidebar__account-title">Make NextTechDaily yours</p>
+          <p>Sign in to save stories and manage your preferences.</p>
+          <div className="sidebar__account-actions">
+            <Link to="/login" className="btn btn-primary btn-sm btn-block" onClick={onClose}>
+              Sign in
+            </Link>
+            <Link to="/login" className="btn btn-ghost btn-sm btn-block" onClick={onClose}>
+              Create account
+            </Link>
+          </div>
         </div>
-
-        <Link to="/profile" className="sidebar__footer" onClick={onClose}>
-          <img src="https://i.pravatar.cc/64?img=68" alt="" />
-          <span className="sidebar__footer-info">
-            <b>Alex Morgan</b>
-            <span>alex@newsmind.ai</span>
-          </span>
-          <Icon name="settings" style={{ width: 16, height: 16, color: "var(--text-muted)" }} />
-        </Link>
       </aside>
 
       <div className={`sidebar__overlay ${isOpen ? "is-open" : ""}`} onClick={onClose} />

@@ -2,8 +2,11 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 import { BookmarksProvider } from "./context/BookmarksContext";
 import { ToastProvider } from "./context/ToastContext";
+import { AccountPromptProvider } from "./context/AccountPromptContext";
 import ScrollToTop from "./components/ScrollToTop";
+import AccountPrompt from "./components/AccountPrompt";
 import Landing from "./pages/Landing";
+import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import NewsDetails from "./pages/NewsDetails";
 import Profile from "./pages/Profile";
@@ -20,22 +23,26 @@ export default function App() {
     <ThemeProvider>
       <BookmarksProvider>
         <ToastProvider>
-          <BrowserRouter>
-            <ScrollToTop />
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/news" element={<GlobalNews />} />
-              <Route path="/news/:id" element={<NewsDetails />} />
-              <Route path="/categories" element={<Categories />} />
-              <Route path="/countries" element={<Countries />} />
-              <Route path="/bookmarks" element={<Bookmarks />} />
-              <Route path="/ai-assistant" element={<AIAssistant />} />
-              <Route path="/digest" element={<Digest />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/settings" element={<Settings />} />
-            </Routes>
-          </BrowserRouter>
+          <AccountPromptProvider>
+            <BrowserRouter>
+              <ScrollToTop />
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/news" element={<GlobalNews />} />
+                <Route path="/news/:id" element={<NewsDetails />} />
+                <Route path="/categories" element={<Categories />} />
+                <Route path="/countries" element={<Countries />} />
+                <Route path="/bookmarks" element={<Bookmarks />} />
+                <Route path="/ai-assistant" element={<AIAssistant />} />
+                <Route path="/digest" element={<Digest />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/settings" element={<Settings />} />
+              </Routes>
+              <AccountPrompt />
+            </BrowserRouter>
+          </AccountPromptProvider>
         </ToastProvider>
       </BookmarksProvider>
     </ThemeProvider>

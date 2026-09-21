@@ -1,0 +1,216 @@
+/* ==========================================================================
+   Page: Login (Editorial Light)
+   A publication sign-in page — not a generic SaaS auth template. Editorial
+   type, restrained accent, and an always-visible route back to the free
+   public news experience. No authenticated state is faked here.
+   ========================================================================== */
+
+.login {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-5);
+  background: var(--bg);
+}
+
+.login__panel {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-10);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 480px) {
+  .login__panel {
+    padding: var(--space-6);
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
+.login__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-6);
+}
+
+.login__brand span {
+  color: var(--color-gold-500);
+}
+
+.login__brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-500);
+  color: var(--text-on-gold);
+}
+
+.login__brand-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.login__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.login__lede {
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.login__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.login__field > span {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.login__field input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.login__field input:focus {
+  outline: none;
+  border-color: var(--color-gold-500);
+}
+
+.login__field input::placeholder {
+  color: var(--text-muted);
+}
+
+.login__password {
+  position: relative;
+}
+
+.login__password input {
+  padding-right: var(--space-12);
+}
+
+.login__password-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.login__password-toggle:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.login__password-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.login__row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.login__muted {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.login__notice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.login__notice--info {
+  background: var(--color-gold-soft);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.login__create {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.login__create-soon {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.login__divider {
+  border-top: 1px solid var(--border);
+  margin: var(--space-6) 0;
+}
+
+.login__continue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  justify-content: center;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--color-gold-500);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.login__continue:hover {
+  color: var(--color-gold-600);
+}
+
+.login__continue svg {
+  width: 16px;
+  height: 16px;
+}

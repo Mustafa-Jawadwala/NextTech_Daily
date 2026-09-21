@@ -38,17 +38,14 @@
 .btn-primary {
   background: var(--color-gold-500);
   color: var(--text-on-gold);
-  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover {
-  filter: brightness(1.08);
-  box-shadow: var(--shadow-gold-glow);
-  transform: translateY(-2px);
+  background: var(--color-gold-600);
 }
 
 .btn-ghost {
-  background: var(--surface-glass);
+  background: var(--surface);
   color: var(--text-primary);
   border: 1px solid var(--border);
 }
@@ -56,19 +53,17 @@
 .btn-ghost:hover {
   background: var(--surface-hover);
   border-color: var(--border-strong);
-  transform: translateY(-2px);
 }
 
 .btn-cyan {
   background: var(--color-cyan-soft);
   color: var(--color-cyan-500);
-  border: 1px solid rgba(109, 93, 246, 0.3);
+  border: 1px solid var(--color-cyan-soft);
 }
 
 .btn-cyan:hover {
-  background: rgba(109, 93, 246, 0.22);
-  box-shadow: var(--shadow-cyan-glow);
-  transform: translateY(-2px);
+  background: var(--color-cyan-soft);
+  border-color: var(--color-cyan-500);
 }
 
 .btn-text {
@@ -103,10 +98,12 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--surface-glass);
+  background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text-secondary);
-  transition: all var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .btn-icon svg {
@@ -118,12 +115,11 @@
   color: var(--text-primary);
   background: var(--surface-hover);
   border-color: var(--border-strong);
-  transform: translateY(-2px);
 }
 
 .btn-icon.is-active {
   color: var(--color-gold-500);
-  border-color: rgba(255, 106, 61, 0.4);
+  border-color: var(--color-gold-500);
   background: var(--color-gold-soft);
 }
 

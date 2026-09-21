@@ -8,7 +8,7 @@ import { DigestTeaserCard, TrendingTopicsCard, AskAiTeaserCard } from "../compon
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import { getTrendingArticles } from "../lib/utils";
 const CHAT_INTRO = [
-  { from: "ai", text: "Hi Alex — want a quick recap of today's top AI and tech stories?" },
+  { from: "ai", text: "Want a quick recap of today's top AI and tech stories?" },
   { from: "user", text: "Yes, keep it short." },
   {
     from: "ai",
@@ -29,7 +29,7 @@ export default function Dashboard() {
   const trending = useMemo(() => getTrendingArticles(articles), [articles]);
 
   return (
-    <AppLayout title="Alex Morgan" subtitle="Welcome back" chatIntro={CHAT_INTRO}>
+    <AppLayout title="Today" subtitle="The latest, distilled" chatIntro={CHAT_INTRO}>
       <StockTicker />
 
       <div className="dashboard-content page-enter">

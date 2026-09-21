@@ -4,10 +4,12 @@ import TrustBadge from "./TrustBadge";
 import { NewsData, SENTIMENT_ICON } from "../data/newsData";
 import { timeAgo } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
+import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
 
 export default function NewsCard({ article, compact = false }) {
-  const { has, toggle } = useBookmarks();
+  const { has } = useBookmarks();
+  const { openAccountPrompt } = useAccountPrompt();
   const { showToast } = useToast();
   const isBookmarked = has(article.id);
   // article.id is normally a clean provider id, but the backend falls back
@@ -16,9 +18,11 @@ export default function NewsCard({ article, compact = false }) {
   // can't break /news/:id route matching (a raw URL contains "/", "?", "&").
   const detailsPath = `/news/${encodeURIComponent(article.id)}`;
 
+  // Bookmarking is an account-required feature. With no authenticated state
+  // this phase, a bookmark click opens the account prompt rather than saving
+  // — the article stays readable, nothing is persisted, no redirect happens.
   const handleBookmark = () => {
-    const active = toggle(article.id);
-    showToast(active ? "Saved to bookmarks" : "Removed from bookmarks", active ? "success" : "default");
+    openAccountPrompt();
   };
 
   const handleShare = () => {

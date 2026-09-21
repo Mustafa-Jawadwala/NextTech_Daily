@@ -19,6 +19,7 @@
   padding: var(--space-5) var(--space-4);
   transform: translateX(-100%);
   transition: transform var(--dur-base) var(--ease-out);
+  overflow-y: auto;
 }
 
 .sidebar.is-open {
@@ -45,26 +46,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-600));
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-500);
   color: var(--text-on-gold);
   flex-shrink: 0;
 }
 
 .sidebar__brand-mark svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .sidebar__section-label {
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-muted);
-  padding: var(--space-4) var(--space-2) var(--space-2);
+  padding: var(--space-5) var(--space-2) var(--space-2);
+}
+
+/* First group label sits tighter under the wordmark */
+.sidebar__nav + .sidebar__section-label {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-3);
 }
 
 .sidebar__nav {
@@ -127,6 +134,7 @@
 .sidebar__link.is-active {
   background: var(--color-gold-soft);
   color: var(--color-gold-500);
+  font-weight: 600;
 }
 
 .sidebar__link.is-active::before {
@@ -136,8 +144,8 @@
   top: 50%;
   translate: 0 -50%;
   width: 3px;
-  height: 18px;
-  border-radius: var(--radius-pill);
+  height: 20px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--color-gold-500);
 }
 
@@ -153,54 +161,40 @@
 
 .sidebar__spacer {
   flex: 1;
+  min-height: var(--space-6);
 }
 
-.sidebar__upgrade {
+/* ---- Anonymous account invite (replaces the old Free/Upgrade block) ----
+   A subtle invitation to sign in for personal features — deliberately NOT a
+   paywall. Structured so a real authenticated profile block can replace it
+   once authentication exists. */
+.sidebar__account {
   border-radius: var(--radius-md);
   padding: var(--space-4);
-  background: linear-gradient(160deg, var(--color-gold-soft), transparent);
-  border: 1px solid rgba(255, 106, 61, 0.22);
-  margin-bottom: var(--space-4);
-}
-
-.sidebar__upgrade p {
-  font-size: var(--fs-xs);
+  background: var(--surface);
+  border: 1px solid var(--border);
   margin-bottom: var(--space-3);
 }
 
-.sidebar__footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-}
-
-.sidebar__footer img {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.sidebar__footer-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.sidebar__footer-info b {
-  display: block;
+.sidebar__account-title {
+  font-family: var(--font-serif);
   font-size: var(--fs-sm);
+  font-weight: 600;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-bottom: var(--space-1);
 }
 
-.sidebar__footer-info span {
+.sidebar__account p {
   font-size: var(--fs-xs);
   color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: var(--space-3);
+}
+
+.sidebar__account-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* ---- Overlay + off-canvas behavior ---- */
@@ -217,4 +211,26 @@
 .sidebar__overlay.is-open {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* ---- Persistent sidebar on desktop / large tablet ----
+   At >=1024px the sidebar is always visible as a fixed left rail; the
+   overlay/drawer mechanics are neutralized (see .app-main offset in
+   dashboard.css and .navbar--app offset in navbar.css). Below 1024px the
+   off-canvas drawer + overlay + hamburger behavior above is unchanged. */
+@media (min-width: 1024px) {
+  .sidebar {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .sidebar.is-open {
+    box-shadow: none;
+  }
+
+  .sidebar__overlay,
+  .sidebar__overlay.is-open {
+    opacity: 0;
+    pointer-events: none;
+  }
 }

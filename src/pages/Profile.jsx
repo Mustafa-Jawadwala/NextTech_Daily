@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import NewsCard from "../components/NewsCard";
 import Icon from "../components/Icon";
@@ -17,12 +18,14 @@ export default function Profile() {
     <AppLayout title="Profile" subtitle="Your account" chatIntro={CHAT_INTRO}>
       <div className="profile-content page-enter">
         <div className="profile-header glass-panel">
-          <img src="https://i.pravatar.cc/128?img=68" alt="" />
+          <span className="profile-header__avatar">
+            <Icon name="user" />
+          </span>
           <div className="profile-header__info">
-            <h1>Alex Morgan</h1>
-            <span>alex@newsmind.ai</span>
+            <h1>Your account</h1>
+            <span>Sign in to personalize NextTechDaily</span>
             <div className="profile-header__plan">
-              <Icon name="sparkles" style={{ width: 13, height: 13 }} /> Free plan
+              <Link to="/login" className="btn btn-primary btn-sm">Sign in</Link>
             </div>
           </div>
         </div>

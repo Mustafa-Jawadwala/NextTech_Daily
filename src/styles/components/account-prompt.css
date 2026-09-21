@@ -1,0 +1,109 @@
+/* ==========================================================================
+   Component: Account Prompt
+   The graceful "Sign in to save this story" dialog shown when an anonymous
+   visitor triggers an account-dependent action (bookmarking). Editorial,
+   restrained, and explicitly NOT a paywall — the article stays readable
+   behind it and "Continue reading" dismisses it.
+   ========================================================================== */
+
+.account-prompt__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  background: rgba(17, 17, 17, 0.42);
+  animation: account-prompt-fade var(--dur-base) var(--ease-out);
+}
+
+.account-prompt {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-8);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  animation: account-prompt-rise var(--dur-base) var(--ease-out);
+}
+
+.account-prompt__close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.account-prompt__close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.account-prompt__close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.account-prompt__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-500);
+}
+
+.account-prompt__mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.account-prompt__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.account-prompt__body {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.account-prompt__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.account-prompt__dismiss {
+  margin-top: var(--space-1);
+}
+
+@keyframes account-prompt-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes account-prompt-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -1,66 +1,68 @@
 /* ==========================================================================
    NextTech Daily — Design Tokens
    --------------------------------------------------------------------------
-   Design direction: "signal, not noise"
-   A light, airy, modern reading surface. Two accents carry all the meaning:
-   Ember (warm coral-orange) marks anything the *reader* does — CTAs, links,
-   brand mark. Indigo marks anything the *AI* generated — summaries,
-   simplified explainers, the assistant. Sentiment colors are functional and
-   kept separate from both, so they only ever read as data.
+   Design direction: "Editorial Light"
+   A premium technology news publication with an intelligence layer. Warm
+   off-white ground, white content surfaces, near-black type, thin
+   separators, generous whitespace. One restrained editorial accent (burnt
+   orange) marks reader actions/links/brand. A reserved, desaturated indigo
+   marks anything the *AI* generated. Sentiment colors are functional and
+   kept separate, so they only ever read as data.
 
    Theme switching: default (light) tokens live on :root. Dark theme
    overrides live under [data-theme="dark"]. JS only ever toggles the
    data-theme attribute on <html> — see context/ThemeContext.jsx.
+   Editorial Light is the PRIMARY identity; dark is a secondary retune.
    ========================================================================== */
 
 :root {
-  /* ---- Brand ---- */
-  --color-gold-500: #ff6a3d;      /* "Ember" — primary signal / CTA / brand mark */
-  --color-gold-400: #ff8862;
-  --color-gold-600: #e04f24;
-  --color-gold-soft: rgba(255, 106, 61, 0.1);
+  /* ---- Brand / editorial accent (burnt orange — restrained, reader actions) ---- */
+  --color-gold-500: #be4a28;      /* editorial accent — CTA / links / brand mark */
+  --color-gold-400: #cf5c39;
+  --color-gold-600: #a63e20;
+  --color-gold-soft: rgba(190, 74, 40, 0.08);
 
-  --color-cyan-500: #6d5df6;      /* "Indigo" — reserved: AI-generated content only */
-  --color-cyan-400: #8b7ef9;
-  --color-cyan-soft: rgba(109, 93, 246, 0.1);
+  --color-cyan-500: #5c6bc0;      /* reserved AI accent (desaturated indigo) — AI content only */
+  --color-cyan-400: #7986cb;
+  --color-cyan-soft: rgba(92, 107, 192, 0.09);
 
   /* ---- Sentiment (functional, never reused decoratively) ---- */
   --color-positive: #17a35f;
   --color-positive-soft: rgba(23, 163, 95, 0.12);
-  --color-negative: #e5484d;
-  --color-negative-soft: rgba(229, 72, 77, 0.12);
-  --color-neutral: #8b93a7;
-  --color-neutral-soft: rgba(139, 147, 167, 0.12);
+  --color-negative: #d13b3f;
+  --color-negative-soft: rgba(209, 59, 63, 0.12);
+  --color-neutral: #7d8494;
+  --color-neutral-soft: rgba(125, 132, 148, 0.12);
 
-  /* ---- Surfaces (light, default) ---- */
-  --bg: #f7f8fb;
+  /* ---- Surfaces (Editorial Light, default) ---- */
+  --bg: #f7f7f5;
   --bg-elevated: #ffffff;
   --surface: #ffffff;
-  --surface-hover: #f1f2f7;
-  --surface-glass: rgba(255, 255, 255, 0.7);
-  --surface-glass-strong: rgba(255, 255, 255, 0.9);
-  --border: rgba(18, 20, 28, 0.08);
-  --border-strong: rgba(18, 20, 28, 0.14);
+  --surface-hover: #f1f1ee;
+  --surface-glass: rgba(255, 255, 255, 0.85);
+  --surface-glass-strong: rgba(255, 255, 255, 0.95);
+  --border: #d9d9d6;
+  --border-strong: #c4c4bf;
 
   /* ---- Text ---- */
-  --text-primary: #12141c;
-  --text-secondary: #565b6e;
-  --text-muted: #868da0;
-  --text-on-gold: #1c0f08;
+  --text-primary: #111111;
+  --text-secondary: #555555;
+  --text-muted: #777777;
+  --text-on-gold: #ffffff;
 
-  /* ---- Shadow / elevation ---- */
-  --shadow-color: rgba(18, 20, 28, 0.08);
-  --shadow-sm: 0 2px 8px rgba(18, 20, 28, 0.05);
-  --shadow-md: 0 10px 28px rgba(18, 20, 28, 0.07);
-  --shadow-lg: 0 24px 56px rgba(18, 20, 28, 0.1);
-  --shadow-gold-glow: 0 0 0 1px rgba(255, 106, 61, 0.3), 0 10px 28px rgba(255, 106, 61, 0.16);
-  --shadow-cyan-glow: 0 0 0 1px rgba(109, 93, 246, 0.28), 0 10px 28px rgba(109, 93, 246, 0.14);
+  /* ---- Shadow / elevation (restrained — editorial, no glow) ---- */
+  --shadow-color: rgba(17, 17, 17, 0.06);
+  --shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.05);
+  --shadow-md: 0 4px 14px rgba(17, 17, 17, 0.06);
+  --shadow-lg: 0 12px 32px rgba(17, 17, 17, 0.08);
+  --shadow-gold-glow: 0 0 0 1px var(--border-strong);
+  --shadow-cyan-glow: 0 0 0 1px rgba(92, 107, 192, 0.3);
 
-  /* ---- Radius ---- */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  /* ---- Radius (tightened — editorial, not pill-shaped cards) ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-pill: 999px;
 
   /* ---- Spacing scale (4px base) ---- */
@@ -78,6 +80,7 @@
   --space-24: 96px;
 
   /* ---- Type families ---- */
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif; /* editorial headlines */
   --font-display: "Bricolage Grotesque", "Space Grotesk", system-ui, sans-serif;
   --font-body: "Figtree", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -102,9 +105,10 @@
 
   /* ---- Layout ---- */
   --container-max: 1280px;
-  --sidebar-width: 264px;
-  --navbar-height: 72px;
-  --blur-glass: 18px;
+  --content-max: 1080px;
+  --sidebar-width: 240px;
+  --navbar-height: 68px;
+  --blur-glass: 8px;
   --fab-clearance: 130px; /* keeps page content from ending underneath the floating chat button */
 }
 
@@ -114,14 +118,14 @@
    contrast on a dark surface. Opt-in via the theme toggle.
    ========================================================================== */
 [data-theme="dark"] {
-  --color-gold-500: #ff7d52;
-  --color-gold-400: #ff9873;
-  --color-gold-600: #e85f34;
-  --color-gold-soft: rgba(255, 125, 82, 0.14);
+  --color-gold-500: #d8663f;      /* editorial accent, brightened for dark ground */
+  --color-gold-400: #e2794f;
+  --color-gold-600: #be4a28;
+  --color-gold-soft: rgba(216, 102, 63, 0.13);
 
-  --color-cyan-500: #8b7ef9;
-  --color-cyan-400: #a599fb;
-  --color-cyan-soft: rgba(139, 126, 249, 0.16);
+  --color-cyan-500: #7986cb;
+  --color-cyan-400: #9fa8da;
+  --color-cyan-soft: rgba(121, 134, 203, 0.15);
 
   --color-positive: #3ddc84;
   --color-positive-soft: rgba(61, 220, 132, 0.14);
@@ -130,24 +134,24 @@
   --color-neutral: #8b93a7;
   --color-neutral-soft: rgba(139, 147, 167, 0.14);
 
-  --bg: #0b0d14;
-  --bg-elevated: #10131c;
-  --surface: #161a24;
-  --surface-hover: #1c212e;
-  --surface-glass: rgba(255, 255, 255, 0.045);
-  --surface-glass-strong: rgba(255, 255, 255, 0.07);
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --bg: #14140f;
+  --bg-elevated: #1b1b16;
+  --surface: #1f1f19;
+  --surface-hover: #262620;
+  --surface-glass: rgba(255, 255, 255, 0.05);
+  --surface-glass-strong: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
 
-  --text-primary: #f2f3f7;
-  --text-secondary: #a6adc0;
-  --text-muted: #6b7280;
-  --text-on-gold: #1c0f08;
+  --text-primary: #f4f3ee;
+  --text-secondary: #b7b4a9;
+  --text-muted: #8a877d;
+  --text-on-gold: #ffffff;
 
   --shadow-color: rgba(0, 0, 0, 0.5);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.46);
-  --shadow-gold-glow: 0 0 0 1px rgba(255, 125, 82, 0.35), 0 8px 28px rgba(255, 125, 82, 0.16);
-  --shadow-cyan-glow: 0 0 0 1px rgba(139, 126, 249, 0.35), 0 8px 28px rgba(139, 126, 249, 0.16);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-gold-glow: 0 0 0 1px var(--border-strong);
+  --shadow-cyan-glow: 0 0 0 1px rgba(121, 134, 203, 0.35);
 }

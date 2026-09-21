@@ -7,6 +7,14 @@
   min-height: 100vh;
 }
 
+/* Persistent sidebar offset on desktop / large tablet. Below 1024px the
+   sidebar is an off-canvas drawer, so content spans the full width. */
+@media (min-width: 1024px) {
+  .app-main {
+    margin-left: var(--sidebar-width);
+  }
+}
+
 .dashboard-content {
   padding: var(--space-8) var(--space-6) var(--fab-clearance);
   max-width: 1400px;

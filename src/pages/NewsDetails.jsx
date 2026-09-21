@@ -7,6 +7,7 @@ import TrustBadge from "../components/TrustBadge";
 import { NewsData, SENTIMENT_ICON } from "../data/newsData";
 import { timeAgo } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
+import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import { useArticle } from "../hooks/useArticle";
@@ -18,7 +19,8 @@ export default function NewsDetails() {
   const [searchParams] = useSearchParams();
   const { article, isLoading, notFound, error } = useArticle(id);
   const { articles } = useNewsFeed();
-  const { has, toggle } = useBookmarks();
+  const { has } = useBookmarks();
+  const { openAccountPrompt } = useAccountPrompt();
   const { showToast } = useToast();
 
   const initialMode = searchParams.get("mode") === "simple" ? "simple" : "summary";
@@ -107,9 +109,10 @@ export default function NewsDetails() {
     }
   };
 
+  // Account-required action — opens the account prompt while unauthenticated.
+  // The article stays fully readable; nothing is saved and no redirect occurs.
   const handleBookmark = () => {
-    const active = toggle(article.id);
-    showToast(active ? "Saved to bookmarks" : "Removed from bookmarks", active ? "success" : "default");
+    openAccountPrompt();
   };
 
   const handleShare = () => showToast("Link copied to clipboard", "success");

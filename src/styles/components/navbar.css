@@ -14,20 +14,13 @@
   height: var(--navbar-height);
   display: flex;
   align-items: center;
-  background: rgba(247, 248, 251, 0.72);
-  border-bottom: 1px solid transparent;
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
-  transition: background-color var(--dur-base) var(--ease-out),
-    border-color var(--dur-base) var(--ease-out);
-}
-
-[data-theme="dark"] .navbar {
-  background: rgba(11, 13, 20, 0.72);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  transition: border-color var(--dur-base) var(--ease-out);
 }
 
 .navbar.is-scrolled {
-  border-bottom-color: var(--border);
+  border-bottom-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
 }
 
@@ -58,10 +51,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-600));
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-500);
   color: var(--text-on-gold);
 }
 
@@ -136,6 +129,17 @@
   padding-inline: var(--space-6);
 }
 
+/* Offset the fixed app navbar past the persistent desktop sidebar */
+@media (min-width: 1024px) {
+  .navbar--app {
+    left: var(--sidebar-width);
+  }
+
+  .navbar--app .navbar__sidebar-toggle {
+    display: none;
+  }
+}
+
 .navbar__page-title {
   display: flex;
   flex-direction: column;
@@ -143,8 +147,10 @@
 }
 
 .navbar__page-title h1 {
+  font-family: var(--font-serif);
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .navbar__page-title span {
