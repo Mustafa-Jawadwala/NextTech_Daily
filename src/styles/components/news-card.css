@@ -320,3 +320,22 @@
 .news-card--compact .news-card__body {
   padding: var(--space-4);
 }
+
+/* Image and headline are now navigation targets (open the article). The media
+   link fills the media box so the whole image is clickable; the bookmark stays
+   above it via .news-card__media-top's absolute positioning. The title link
+   inherits the headline type and only warms to gold on hover. */
+.news-card__media-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.news-card__title-link {
+  color: inherit;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.news-card__title-link:hover {
+  color: var(--color-gold-500);
+}

@@ -35,7 +35,9 @@ export default function NewsCard({ article, compact = false }) {
   return (
     <article className={`news-card ${compact ? "news-card--compact" : ""}`} data-article-id={article.id}>
       <div className="news-card__media">
-        <img src={article.cover} alt={article.title} loading="lazy" />
+        <Link to={detailsPath} className="news-card__media-link" aria-label={article.title}>
+          <img src={article.cover} alt={article.title} loading="lazy" />
+        </Link>
         <div className="news-card__media-top">
           <span className="badge-category">
             <Icon name={NewsData.categoryIcon(article.category)} />
@@ -61,7 +63,9 @@ export default function NewsCard({ article, compact = false }) {
           <time dateTime={article.publishedAt}>{timeAgo(article.publishedAt)}</time>
         </div>
 
-        <h3 className="news-card__title">{article.title}</h3>
+        <h3 className="news-card__title">
+          <Link to={detailsPath} className="news-card__title-link">{article.title}</Link>
+        </h3>
 
         <div className="news-card__ai-summary">
           <span className="ai-label"><Icon name="sparkles" /> AI Summary</span>

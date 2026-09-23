@@ -209,5 +209,53 @@ async function getRecentArticles({ limit = 50 } = {}) {
     .toArray();
 }
 
-module.exports = { findArticleById, articleExists, findExistingByNormalizedUrl, insertArticle, upsertArticle, getRecentArticles, findArticleByTitleSimilarity, normalizeTitleForCompare, titleSimilarity };
+/** Escapes a user-supplied string so it can be used as a literal inside a
+ * RegExp — a search term like "C++" or "$100" must match verbatim, never be
+ * interpreted as regex metacharacters (also prevents ReDoS-style abuse). */
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Filtered read for the search / Explore path. Same collection, same sort,
+ * same projection and shape as getRecentArticles — the ONLY difference is a
+ * Mongo filter built from optional query params, so search reaches the whole
+ * stored dataset instead of just the newest 50 the default feed returns:
+ *
+ *   q        — case-insensitive substring across title / description / summary
+ *   category — exact category match (ignored for "all")
+ *   source   — case-insensitive substring on source.name
+ *
+ * All inputs are regex-escaped (treated as literal text, never as patterns).
+ * With no params this would return the same newest-N as getRecentArticles, but
+ * server.js only routes here when at least one filter is present, so the
+ * default feed behavior is left completely untouched.
+ */
+async function searchArticles({ q = "", category = "", source = "", limit = 60 } = {}) {
+  const db = await getDb();
+  const filter = {};
+
+  const term = String(q || "").trim();
+  if (term) {
+    const rx = new RegExp(escapeRegex(term), "i");
+    filter.$or = [{ title: rx }, { description: rx }, { summary: rx }];
+  }
+
+  const cat = String(category || "").trim();
+  if (cat && cat !== "all") filter.category = cat;
+
+  const src = String(source || "").trim();
+  if (src) filter["source.name"] = new RegExp(escapeRegex(src), "i");
+
+  const safeLimit = Math.min(Math.max(Number(limit) || 60, 1), 100);
+
+  return db
+    .collection(COLLECTION)
+    .find(filter, { projection: { _id: 0 } })
+    .sort({ publishedAt: -1 })
+    .limit(safeLimit)
+    .toArray();
+}
+
+module.exports = { findArticleById, articleExists, findExistingByNormalizedUrl, insertArticle, upsertArticle, getRecentArticles, searchArticles, findArticleByTitleSimilarity, normalizeTitleForCompare, titleSimilarity };
 

@@ -1,62 +1,150 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import CategoryTabs from "../components/CategoryTabs";
-import NewsCard from "../components/NewsCard";
-import StockTicker from "../components/StockTicker";
-import { DigestTeaserCard, TrendingTopicsCard, AskAiTeaserCard } from "../components/HomeRailCards";
+import LeadStory from "../components/LeadStory";
+import StoryFeed from "../components/StoryFeed";
+import DiscoveryGrid from "../components/DiscoveryGrid";
+import MarketPulse from "../components/MarketPulse";
+import TopicsInFocus from "../components/TopicsInFocus";
+import { AskAiTeaserCard } from "../components/HomeRailCards";
 import { useNewsFeed } from "../hooks/useNewsFeed";
-import { getTrendingArticles } from "../lib/utils";
+import { selectFrontPage } from "../lib/utils";
+
+// A single neutral greeting for the docked chat widget. This intentionally
+// REPLACES the old fabricated back-and-forth "recap" dialogue: no invented
+// user turn, no made-up assistant answer describing stories that may not
+// exist. The real, grounded assistant lives at /ai-assistant.
 const CHAT_INTRO = [
-  { from: "ai", text: "Want a quick recap of today's top AI and tech stories?" },
-  { from: "user", text: "Yes, keep it short." },
   {
     from: "ai",
-    text: "Sure — a new AI oversight framework was proposed, a startup shipped a small but powerful on-device model, and a major cloud provider disclosed a credential breach. Want details on any of these?",
+    text: "Hi — I'm the NextTech Daily assistant. Ask me about any story in today's feed and I'll answer from the article's own reporting.",
   },
 ];
+
+// The wire ("What's happening now") carries the freshest stream; the discovery
+// grid ("What else is worth reading") takes the next handful. Both slices come
+// from one recency ordering in selectFrontPage, so they never overlap.
+const WIRE_COUNT = 18;
+const DISCOVERY_COUNT = 6;
+
+// Today's date, formatted as an editorial dateline. This is a REAL date
+// (the reader's current date) — the masthead's only "data" claim beyond the
+// genuine feed itself; no invented metrics.
+const TODAY = new Date().toLocaleDateString(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
 
 export default function Dashboard() {
   const [searchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState(searchParams.get("category") || "all");
-  const { articles } = useNewsFeed();
+  const { articles, isLoading, error } = useNewsFeed();
 
-  const sortedFeed = useMemo(() => {
-    const sorted = [...articles].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-    return activeCategory === "all" ? sorted : sorted.filter((a) => a.category === activeCategory);
-  }, [articles, activeCategory]);
+  // Deterministic editorial hierarchy (see lib/utils.js selectFrontPage):
+  // lead + wire + discovery are cut from one recency-then-trust ordering with
+  // the lead removed first, so no article shows up in more than one section.
+  const { lead, wire, discovery, ordered } = useMemo(
+    () => selectFrontPage(articles, { wireCount: WIRE_COUNT, discoveryCount: DISCOVERY_COUNT }),
+    [articles]
+  );
 
-  const trending = useMemo(() => getTrendingArticles(articles), [articles]);
+  // The discovery grid is category-agnostic ("what else"), so its stories are
+  // always excluded from the wire — including when a category tab filters the
+  // wire from the full remainder — to keep the two sections disjoint.
+  const discoveryIds = useMemo(() => new Set(discovery.map((a) => a.id)), [discovery]);
+  const wireArticles = useMemo(() => {
+    if (activeCategory === "all") return wire;
+    return ordered
+      .filter((a) => a.category === activeCategory && !discoveryIds.has(a.id))
+      .slice(0, WIRE_COUNT);
+  }, [wire, ordered, activeCategory, discoveryIds]);
 
-  return (
-    <AppLayout title="Today" subtitle="The latest, distilled" chatIntro={CHAT_INTRO}>
-      <StockTicker />
+  const showDiscovery = discovery.length >= 3;
 
-      <div className="dashboard-content page-enter">
-        <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
+  const renderBody = () => {
+    // The masthead and shell render immediately — we never block the whole
+    // page on the feed. A dedicated empty/error state only shows once we have
+    // definitely failed (or finished) with nothing to display.
+    if (error && articles.length === 0) {
+      return (
+        <div className="state-error">
+          <h2 className="state-error__title">Couldn't load the feed</h2>
+          <p>Something went wrong reaching the newsroom. Please try again in a moment.</p>
+        </div>
+      );
+    }
+
+    if (!isLoading && articles.length === 0) {
+      return (
+        <div className="state-empty">
+          <h2 className="state-empty__title">No stories yet</h2>
+          <p>Fresh coverage will appear here as it's published.</p>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <header className="masthead">
+          <span className="eyebrow">Today's Briefing</span>
+          <time className="masthead__date" dateTime={new Date().toISOString().slice(0, 10)}>
+            {TODAY}
+          </time>
+        </header>
+
+        {lead && (
+          <section className="lead-hero" aria-label="Lead story">
+            <LeadStory article={lead} />
+          </section>
+        )}
 
         <div className="dashboard-layout">
           <div className="dashboard-feed">
-            <div className="dashboard-feed__grid">
-              {sortedFeed.map((article) => (
-                <NewsCard article={article} key={article.id} />
-              ))}
-            </div>
-            {sortedFeed.length === 0 && (
-              <p style={{ color: "var(--text-muted)", fontSize: "var(--fs-sm)" }}>
-                No stories in this category yet.
-              </p>
+            <section className="wire-section" aria-label="What's happening now">
+              <div className="section-header">
+                <h2 className="section-header__title">What's happening now</h2>
+                <Link to="/news" className="section-header__action">All stories →</Link>
+              </div>
+              <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
+
+              {isLoading && articles.length === 0 ? (
+                <div className="state-loading-inline">
+                  <div className="state-loading__bar" />
+                  <p>Fetching stories…</p>
+                </div>
+              ) : wireArticles.length > 0 ? (
+                <StoryFeed articles={wireArticles} />
+              ) : (
+                <p className="dashboard-feed__empty">No more stories in this category right now.</p>
+              )}
+            </section>
+
+            {showDiscovery && (
+              <section className="discovery-section" aria-label="What else is worth reading">
+                <div className="section-header">
+                  <h2 className="section-header__title">What else is worth reading</h2>
+                </div>
+                <DiscoveryGrid articles={discovery} />
+              </section>
             )}
           </div>
 
-          <aside className="rail">
-            <DigestTeaserCard />
-            <TrendingTopicsCard trending={trending} />
+          <aside className="rail" aria-label="Market and discovery">
+            <MarketPulse />
+            <TopicsInFocus articles={articles} onSelect={setActiveCategory} />
             <AskAiTeaserCard />
           </aside>
         </div>
+      </>
+    );
+  };
 
-      </div>
+  return (
+    <AppLayout title="Today" subtitle="The latest, distilled" chatIntro={CHAT_INTRO}>
+      <div className="dashboard-content page-enter">{renderBody()}</div>
     </AppLayout>
   );
 }

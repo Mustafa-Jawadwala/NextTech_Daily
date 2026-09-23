@@ -1,3 +1,14 @@
+// Disable Node's Happy Eyeballs (autoSelectFamily) for all outbound sockets.
+// gnews.io resolves to both an IPv4 (157.230.179.93) and an IPv6
+// (2604:a880:400:d0::1a90:a001) address, but only IPv4 is reachable from this
+// host — IPv6 connections to :443 hang and reset. Node 20 enables
+// autoSelectFamily by default (RFC 8305 dual-stack racing), and for gnews.io
+// that dual-stack attempt stalls until it times out, regardless of DNS result
+// order. Turning it off makes outbound HTTPS connect over the first (IPv4)
+// address directly. This must run before any provider/HTTP client (or Mongo)
+// initiates a connection, so it sits above every other require.
+require("net").setDefaultAutoSelectFamily(false);
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
@@ -48,31 +59,49 @@ app.get("/", (req, res) => {
  * regardless of which path served it, and regardless of failure (never
  * a missing/undefined field, never fabricated/mock articles).
  */
+// Guard to prevent multiple concurrent bootstrap ingestions
+let isBootstrapping = false;
+
 app.get("/api/news", async (req, res) => {
+    // Optional search filters. When ANY is present we serve a filtered read of
+    // the whole stored dataset (searchArticles); with none present the behavior
+    // is byte-for-byte the original default feed (getRecentArticles, newest 50).
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const category = typeof req.query.category === "string" ? req.query.category.trim() : "";
+    const source = typeof req.query.source === "string" ? req.query.source.trim() : "";
+    const isSearch = Boolean(q || (category && category !== "all") || source);
+
     let storedArticles;
     try {
-        storedArticles = await articleRepository.getRecentArticles();
+        storedArticles = isSearch
+            ? await articleRepository.searchArticles({ q, category, source, limit: 60 })
+            : await articleRepository.getRecentArticles();
     } catch (err) {
         console.warn("[NextTech Daily] MongoDB read failed for /api/news, returning empty result:", err.message);
         return res.json({ results: [] });
     }
 
     if (storedArticles.length === 0) {
-        // MongoDB is up but empty — bootstrap it via the same ingestion
-        // service the scheduler uses, then re-read.
-        try {
-            await runIngestion();
-        } catch (error) {
-            console.error("[NextTech Daily] Bootstrap ingestion failed:", error.message);
-            return res.status(502).json({ message: "Failed to fetch news from the provider", results: [] });
+        // A search that matched nothing must NOT trigger bootstrap ingestion —
+        // the database isn't empty, this query just had no hits. Only the
+        // unfiltered feed being genuinely empty bootstraps the newsroom.
+        if (!isSearch) {
+            if (!isBootstrapping) {
+                isBootstrapping = true;
+                // Trigger bootstrap ingestion in the background.
+                runIngestion().catch((error) => {
+                    console.error("[NextTech Daily] Background bootstrap ingestion failed:", error.message);
+                }).finally(() => {
+                    isBootstrapping = false;
+                });
+                console.log("[NextTech Daily] Triggering single-flight bootstrap ingestion...");
+            } else {
+                console.log("[NextTech Daily] Bootstrap ingestion already in progress — skipping duplicate trigger");
+            }
         }
 
-        try {
-            storedArticles = await articleRepository.getRecentArticles();
-        } catch (err) {
-            console.warn("[NextTech Daily] MongoDB read failed after bootstrap ingestion:", err.message);
-            return res.json({ results: [] });
-        }
+        // Return an immediate empty response.
+        return res.json({ results: [] });
     }
 
     // API-level deduplication: keep most recent article for duplicates

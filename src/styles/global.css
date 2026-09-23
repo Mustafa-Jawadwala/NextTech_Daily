@@ -16,9 +16,12 @@
 @import "./components/navbar.css";
 @import "./components/ticker.css";
 @import "./components/news-card.css";
+@import "./components/story-card.css";
 @import "./components/footer.css";
+@import "./components/app-footer.css";
 @import "./components/sidebar.css";
 @import "./components/search-bar.css";
+@import "./components/mobile-tabbar.css";
 @import "./components/profile-dropdown.css";
 @import "./components/category-tabs.css";
 @import "./components/stock-ticker.css";
@@ -31,6 +34,7 @@
 @import "./pages/landing.css";
 @import "./pages/login.css";
 @import "./pages/dashboard.css";
+@import "./pages/explore.css";
 @import "./pages/news-details.css";
 @import "./pages/profile.css";
 @import "./pages/browse.css";

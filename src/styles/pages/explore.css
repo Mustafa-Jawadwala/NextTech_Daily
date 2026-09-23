@@ -1,0 +1,224 @@
+/* ==========================================================================
+   Page: Explore
+   The discovery hub — search across the whole dataset plus topics, categories,
+   and top sources. Reuses the shared .story-grid / .story-card and .section-
+   header; only the search field, chips, and empty states are page-specific.
+   ========================================================================== */
+
+.explore {
+  padding: var(--space-8) var(--space-6) var(--space-10);
+  max-width: 1400px;
+  margin-inline: auto;
+}
+
+/* ---- Search field ---- */
+.explore__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+}
+
+.explore__search > svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.explore__search input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding-left: 46px;
+  padding-right: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: var(--fs-base);
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.explore__search input::placeholder {
+  color: var(--text-muted);
+}
+
+.explore__search input:focus {
+  border-color: var(--color-gold-500);
+  background: var(--surface-hover);
+}
+
+.explore__search-clear {
+  position: absolute;
+  right: 118px;
+  top: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--surface-hover);
+  border-radius: 50%;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.explore__search-clear:hover {
+  color: var(--text-primary);
+  background: var(--border);
+}
+
+.explore__search-clear svg {
+  width: 15px;
+  height: 15px;
+}
+
+.explore__search-submit {
+  flex-shrink: 0;
+  height: 52px;
+}
+
+/* ---- Results ---- */
+.explore__count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.explore__term {
+  color: var(--color-gold-500);
+}
+
+.explore__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  color: var(--text-muted);
+}
+
+.explore__empty svg {
+  width: 32px;
+  height: 32px;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.explore__empty h3 {
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+  color: var(--text-primary);
+}
+
+.explore__empty p {
+  font-size: var(--fs-sm);
+}
+
+/* ---- Discovery hub ---- */
+.explore__hub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.explore__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.explore__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.explore__chip:hover {
+  border-color: var(--color-gold-500);
+  background: var(--surface-hover);
+}
+
+.explore__chip svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted);
+}
+
+.explore__chip-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--color-gold-500);
+}
+
+.explore__cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+
+.explore__cat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.explore__cat:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.explore__cat svg {
+  width: 20px;
+  height: 20px;
+  color: var(--color-gold-500);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .explore {
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  .explore__search-submit {
+    display: none;
+  }
+
+  .explore__search-clear {
+    right: 10px;
+  }
+}

@@ -8,6 +8,7 @@ import AccountPrompt from "./components/AccountPrompt";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import Explore from "./pages/Explore";
 import NewsDetails from "./pages/NewsDetails";
 import Profile from "./pages/Profile";
 import GlobalNews from "./pages/GlobalNews";
@@ -30,6 +31,7 @@ export default function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/explore" element={<Explore />} />
                 <Route path="/news" element={<GlobalNews />} />
                 <Route path="/news/:id" element={<NewsDetails />} />
                 <Route path="/categories" element={<Categories />} />

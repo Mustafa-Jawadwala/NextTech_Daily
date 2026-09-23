@@ -16,7 +16,8 @@
   align-items: center;
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
-  transition: border-color var(--dur-base) var(--ease-out);
+  transition: border-color var(--dur-base) var(--ease-out),
+    left var(--dur-base) var(--ease-out);
 }
 
 .navbar.is-scrolled {
@@ -129,14 +130,16 @@
   padding-inline: var(--space-6);
 }
 
-/* Offset the fixed app navbar past the persistent desktop sidebar */
+/* Offset the fixed app navbar past the persistent desktop sidebar. The
+   hamburger toggle stays visible on desktop so the rail can be hidden/shown;
+   when hidden, the collapsed shell removes this offset. */
 @media (min-width: 1024px) {
   .navbar--app {
     left: var(--sidebar-width);
   }
 
-  .navbar--app .navbar__sidebar-toggle {
-    display: none;
+  .app-shell--sidebar-collapsed .navbar--app {
+    left: 0;
   }
 }
 
@@ -172,6 +175,18 @@
 
 .navbar__sidebar-toggle:hover {
   background: var(--surface-hover);
+}
+
+/* Compact search icon: hidden on desktop (the full search bar is visible),
+   shown only at the ≤700px width where the search bar collapses away. */
+.navbar__search-mobile {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .navbar__search-mobile {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 700px) {

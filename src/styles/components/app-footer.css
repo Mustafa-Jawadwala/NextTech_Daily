@@ -1,36 +1,37 @@
 /* ==========================================================================
    Component: App Footer
-   Minimal, single-row footer for the logged-in app — deliberately much
-   lighter than Landing's marketing Footer (footer.css/.footer), which
-   stays as-is for the landing page only. This one just needs to close
-   out the page without competing with it.
+   The site-wide editorial footer for the logged-in app. A restrained,
+   multi-column publication footer: brand + mission on the left, grouped
+   real navigation on the right, and a thin bottom bar with copyright and an
+   honest note about how the product works. Deliberately editorial — not a
+   marketing SaaS footer, and it invents no links, claims, or statistics.
+   Landing's marketing footer (footer.css/.footer) is unaffected.
    ========================================================================== */
 
 .app-footer {
   border-top: 1px solid var(--border);
-  margin-top: var(--space-10);
+  margin-top: var(--space-16);
+  background: var(--surface);
 }
 
 .app-footer__inner {
   max-width: 1400px;
   margin-inline: auto;
-  padding: var(--space-6);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  padding: var(--space-12) var(--space-6) var(--space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: var(--space-10);
 }
 
+/* ---- Brand column ---- */
 .app-footer__brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-size: var(--fs-md);
   color: var(--text-primary);
-  flex-shrink: 0;
 }
 
 .app-footer__brand span {
@@ -38,8 +39,8 @@
 }
 
 .app-footer__brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -49,43 +50,92 @@
 }
 
 .app-footer__brand-mark svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
 }
 
-.app-footer__links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-5);
+.app-footer__mission {
+  margin-top: var(--space-4);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 40ch;
 }
 
-.app-footer__links a {
+/* ---- Navigation groups ---- */
+.app-footer__nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.app-footer__group-title {
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: var(--space-4);
+}
+
+.app-footer__group ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.app-footer__group a {
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.app-footer__links a:hover {
+.app-footer__group a:hover {
   color: var(--color-gold-500);
 }
 
-.app-footer__copyright {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  flex-shrink: 0;
+/* ---- Bottom bar ---- */
+.app-footer__bar {
+  border-top: 1px solid var(--border);
 }
 
-@media (max-width: 700px) {
+.app-footer__bar {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.app-footer__copyright,
+.app-footer__note {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
   .app-footer__inner {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: var(--space-5);
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    padding-top: var(--space-10);
+  }
+}
+
+@media (max-width: 560px) {
+  .app-footer__nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
   }
 
-  .app-footer__links {
-    gap: var(--space-4);
-    row-gap: var(--space-2);
+  .app-footer__bar {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

@@ -41,10 +41,10 @@ export function TrendingTopicsCard({ trending }) {
 
 export function AskAiTeaserCard() {
   return (
-    <div className="rail-card glass-panel ask-ai-card">
-      <h3><Icon name="bot" /> Ask AI</h3>
-      <p>Have a question about today's news? Ask NextTech Daily directly.</p>
-      <Link to="/ai-assistant" className="btn btn-ghost btn-sm btn-block">Open AI Assistant</Link>
+    <div className="rail-card ask-ai-card">
+      <h3><Icon name="message-square-text" /> Need context?</h3>
+      <p>Ask the newsroom AI about any story in today's feed — it answers from the reporting, with sources.</p>
+      <Link to="/ai-assistant" className="btn btn-ghost btn-sm btn-block">Ask the newsroom AI</Link>
     </div>
   );
 }

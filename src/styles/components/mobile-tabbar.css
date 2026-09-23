@@ -1,0 +1,84 @@
+/* ==========================================================================
+   Component: Mobile Tab Bar
+   A fixed bottom navigation for phones / small tablets with five primary
+   destinations (Home / Explore / AI / Brief / Menu). Hidden on desktop, where
+   the persistent sidebar is the primary nav. The Menu tab opens the existing
+   off-canvas sidebar drawer rather than duplicating it.
+   ========================================================================== */
+
+:root {
+  --mobile-tabbar-height: 58px;
+}
+
+.mobile-tabbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 140;
+    display: flex;
+    align-items: stretch;
+    height: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -1px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  .mobile-tabbar__tab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .mobile-tabbar__tab svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .mobile-tabbar__tab span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-tabbar__tab:hover {
+    color: var(--text-secondary);
+  }
+
+  .mobile-tabbar__tab.is-active {
+    color: var(--color-gold-500);
+  }
+
+  /* Keep page content and the footer clear of the fixed bar, and lift the chat
+     FAB above it so it never sits on top of a tab. */
+  .app-main {
+    padding-bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .chat-fab {
+    bottom: calc(var(--space-4) + var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .chat-panel {
+    bottom: calc(var(--space-4) + var(--mobile-tabbar-height) + 66px + env(safe-area-inset-bottom, 0px));
+  }
+}

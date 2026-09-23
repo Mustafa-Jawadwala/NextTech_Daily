@@ -228,6 +228,14 @@
     box-shadow: none;
   }
 
+  /* Desktop hide/show: when the shell is collapsed, slide the persistent rail
+     off-canvas. Higher specificity + later source order than the
+     `.sidebar { transform: none }` rule above, so this wins. */
+  .app-shell--sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
   .sidebar__overlay,
   .sidebar__overlay.is-open {
     opacity: 0;

@@ -1,16 +1,13 @@
-import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Icon from "./Icon";
-import { TrendingTopicsCard } from "./HomeRailCards";
-import { useNewsFeed } from "../hooks/useNewsFeed";
-import { getTrendingArticles } from "../lib/utils";
 
 // Publication-style section index. Routes are unchanged — only the grouping
-// and labels are editorial. Countries (/countries stays a working route) and
-// Market Intelligence (no page yet) are intentionally not surfaced here in
-// this phase; their navigation role is decided in later phases.
+// and labels are editorial. "Explore" is the discovery hub (/explore): search
+// across the whole dataset plus topics, categories, and sources. It replaces
+// the old "Trending Topics" expandable, which showed no honest velocity signal.
 const DISCOVER_LINKS = [
   { to: "/dashboard", label: "Home", icon: "home" },
+  { to: "/explore", label: "Explore", icon: "compass" },
   { to: "/news", label: "Global News", icon: "globe" },
   { to: "/categories", label: "Categories", icon: "shapes" },
 ];
@@ -28,15 +25,6 @@ const UTILITY_LINKS = [
 
 export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
-  const [isTrendingOpen, setIsTrendingOpen] = useState(false);
-
-  // Reuses the same data source (useNewsFeed) and the same component
-  // (TrendingTopicsCard) as the desktop homepage rail — no separate
-  // fetch/filter logic duplicated here, just a different place to show
-  // it. This is how Trending Topics stays reachable on mobile/tablet,
-  // where the homepage rail is hidden (see dashboard.css).
-  const { articles } = useNewsFeed();
-  const trending = useMemo(() => getTrendingArticles(articles), [articles]);
 
   return (
     <>
@@ -74,21 +62,6 @@ export default function Sidebar({ isOpen, onClose }) {
               <Icon name={link.icon} /> {link.label}
             </Link>
           ))}
-
-          <button
-            type="button"
-            className={`sidebar__link sidebar__link--expandable ${isTrendingOpen ? "is-open" : ""}`}
-            onClick={() => setIsTrendingOpen((v) => !v)}
-            aria-expanded={isTrendingOpen}
-          >
-            <Icon name="flame" /> Trending Topics
-            <Icon name="chevron-down" className="sidebar__link-chevron" />
-          </button>
-          {isTrendingOpen && (
-            <div className="sidebar__trending-panel">
-              <TrendingTopicsCard trending={trending} showHeading={false} />
-            </div>
-          )}
         </nav>
 
         <span className="sidebar__section-label">Utility</span>
