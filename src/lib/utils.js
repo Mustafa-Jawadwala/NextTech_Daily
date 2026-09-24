@@ -27,6 +27,103 @@ export function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
+/**
+ * Builds the real, shareable article URL from the browser's CURRENT origin
+ * and the app's actual /news/:id route — never the API URL, the homepage, or
+ * a hardcoded host. The id is encoded because the backend can fall back to a
+ * raw article URL as the id (contains "/" "?" "&"), matching the same rule
+ * NewsCard / StoryCard / NewsDetails use for their <Link> targets.
+ * Returns null when there is no usable id, so callers never share a URL
+ * containing "undefined".
+ */
+export function articleShareUrl(article) {
+  if (!article || article.id === undefined || article.id === null || article.id === "") {
+    return null;
+  }
+  return `${window.location.origin}/news/${encodeURIComponent(article.id)}`;
+}
+
+/**
+ * Legacy clipboard write for browsers/contexts where the async Clipboard API
+ * is unavailable (older browsers, non-secure origins). Returns true only when
+ * the copy actually succeeds, so callers never falsely claim success.
+ */
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Shares an article everywhere the Share action appears (NewsCard, StoryCard,
+ * Article Details). Single source of truth so every Share button behaves
+ * identically.
+ *
+ * Flow:
+ *   1. Build the real article URL (articleShareUrl). Abort honestly if none.
+ *   2. Prefer the native Web Share API when available — the OS share sheet.
+ *      A user-cancelled share (AbortError) is a no-op: no toast, no clipboard
+ *      fallback (the user deliberately dismissed it).
+ *   3. Otherwise (or if native share errors for a non-cancel reason) copy the
+ *      URL to the clipboard — async Clipboard API first, legacy execCommand
+ *      as a fallback.
+ *   4. Only surface "Link copied to clipboard" when the copy REALLY succeeded;
+ *      on any real failure surface an honest error instead.
+ *
+ * `showToast(message, variant)` is the app's toast fn (from ToastContext).
+ */
+export async function shareArticle(article, showToast) {
+  const url = articleShareUrl(article);
+  if (!url) {
+    showToast?.("Unable to share this article — no valid link.", "error");
+    return { ok: false, reason: "no-url" };
+  }
+
+  // 1) Native share sheet where supported.
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: article.title || "NextTech Daily", url });
+      return { ok: true, method: "share" };
+    } catch (err) {
+      // User dismissed the native sheet — respect that, do nothing further.
+      if (err && err.name === "AbortError") {
+        return { ok: false, method: "share", cancelled: true };
+      }
+      // Any other native-share failure falls through to clipboard copy.
+    }
+  }
+
+  // 2) Clipboard copy fallback — async API, then legacy.
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast?.("Link copied to clipboard", "success");
+      return { ok: true, method: "clipboard" };
+    }
+  } catch {
+    // Permission denied / not allowed — try the legacy path before giving up.
+  }
+
+  if (legacyCopy(url)) {
+    showToast?.("Link copied to clipboard", "success");
+    return { ok: true, method: "clipboard-legacy" };
+  }
+
+  showToast?.("Unable to copy link. Please try again.", "error");
+  return { ok: false, reason: "copy-failed" };
+}
+
 /** Debounce a function call. */
 export function debounce(fn, delay = 300) {
   let timer;

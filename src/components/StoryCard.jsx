@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Icon from "./Icon";
 import TrustBadge from "./TrustBadge";
 import { NewsData } from "../data/newsData";
-import { timeAgo } from "../lib/utils";
+import { timeAgo, shareArticle } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
 import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
@@ -49,10 +49,7 @@ export default function StoryCard({ article, variant = "default", showDeck = fal
   const handleShare = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${window.location.origin}${detailsPath}`).catch(() => {});
-    }
-    showToast("Link copied to clipboard", "success");
+    shareArticle(article, showToast);
   };
 
   return (

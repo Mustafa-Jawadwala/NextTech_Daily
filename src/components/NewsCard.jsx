@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Icon from "./Icon";
 import TrustBadge from "./TrustBadge";
 import { NewsData, SENTIMENT_ICON } from "../data/newsData";
-import { timeAgo } from "../lib/utils";
+import { timeAgo, shareArticle } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
 import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
@@ -25,11 +25,12 @@ export default function NewsCard({ article, compact = false }) {
     openAccountPrompt();
   };
 
-  const handleShare = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${window.location.origin}${detailsPath}`).catch(() => {});
-    }
-    showToast("Link copied to clipboard", "success");
+  const handleShare = (e) => {
+    // Keep the click on the button — never trigger the card's title/media link
+    // or reload the page.
+    e.preventDefault();
+    e.stopPropagation();
+    shareArticle(article, showToast);
   };
 
   return (

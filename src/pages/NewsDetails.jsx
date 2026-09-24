@@ -5,7 +5,7 @@ import NewsCard from "../components/NewsCard";
 import Icon from "../components/Icon";
 import TrustBadge from "../components/TrustBadge";
 import { NewsData, SENTIMENT_ICON } from "../data/newsData";
-import { timeAgo } from "../lib/utils";
+import { timeAgo, shareArticle } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
 import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
@@ -13,6 +13,58 @@ import { useNewsFeed } from "../hooks/useNewsFeed";
 import { useArticle } from "../hooks/useArticle";
 
 const ASK_AI_CHIPS = ["Why does this matter?", "What happens next?", "Who is affected by this?"];
+
+/**
+ * Builds the readable article body from the article's REAL stored fields
+ * (provider content + description), never invented text. Many providers
+ * return a fuller `content` blob plus a shorter `description` that is
+ * usually a prefix of it, so we start from content, add the description
+ * only when it contributes something not already covered, and fall back
+ * to the AI summary only if there is genuinely no source text at all.
+ *
+ * Truncation markers some providers append to free-tier content (e.g.
+ * "… [+1234 chars]") are stripped — that's display cleanup of real text,
+ * not fabrication. Nothing here pads or synthesizes content to hit a
+ * length target: a sparse article stays honestly short.
+ */
+function buildArticleBody(article) {
+  const seen = new Set();
+  const paragraphs = [];
+
+  const add = (raw) => {
+    if (!raw || typeof raw !== "string") return;
+    const cleaned = raw
+      .replace(/\s*[…\.]*\s*\[\+?\d[\d,]*\s*chars?\]\s*$/i, "") // "[+1234 chars]" tail
+      .trim();
+    if (!cleaned) return;
+    cleaned
+      .split(/\n{2,}|\r\n{2,}/) // preserve real paragraph breaks
+      .map((p) => p.replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .forEach((p) => {
+        const key = p.toLowerCase().slice(0, 80);
+        if (seen.has(key)) return;
+        seen.add(key);
+        paragraphs.push(p);
+      });
+  };
+
+  add(article.content);
+
+  // Add the description only if the content doesn't already open with it
+  // (providers commonly repeat the description as content's first sentence).
+  const desc = (article.description || "").trim();
+  if (desc) {
+    const head = desc.toLowerCase().slice(0, 60);
+    const alreadyCovered = (article.content || "").toLowerCase().includes(head);
+    if (!alreadyCovered) add(desc);
+  }
+
+  // Last resort so the page is never empty — the real AI summary.
+  if (paragraphs.length === 0) add(article.aiSummary);
+
+  return paragraphs;
+}
 
 export default function NewsDetails() {
   const { id } = useParams();
@@ -81,9 +133,9 @@ export default function NewsDetails() {
 
   const isBookmarked = has(article.id);
   const sourceInitial = article.source.charAt(0);
-  const body = NewsData.bodyFor(article.id).length ? NewsData.bodyFor(article.id) : [article.aiSummary];
+  const body = buildArticleBody(article);
   const related = NewsData.related(article, articles);
-  const readMins = Math.max(2, Math.round(body.join(" ").split(" ").length / 200));
+  const readMins = Math.max(2, Math.round((body.join(" ").split(" ").length || 1) / 200));
 
   const askQuestion = async (q) => {
     if (!q.trim() || isAsking) return;
@@ -115,7 +167,7 @@ export default function NewsDetails() {
     openAccountPrompt();
   };
 
-  const handleShare = () => showToast("Link copied to clipboard", "success");
+  const handleShare = () => shareArticle(article, showToast);
 
   return (
     <AppLayout
