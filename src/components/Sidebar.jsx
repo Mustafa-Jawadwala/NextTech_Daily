@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import Icon from "./Icon";
+import BrandMark from "./BrandMark";
 
 // Publication-style section index. Routes are unchanged — only the grouping
 // and labels are editorial. "Explore" is the discovery hub (/explore): search
@@ -31,7 +32,7 @@ export default function Sidebar({ isOpen, onClose }) {
       <aside className={`sidebar ${isOpen ? "is-open" : ""}`}>
         <Link to="/" className="sidebar__brand">
           <span className="sidebar__brand-mark">
-            <Icon name="radio" />
+            <BrandMark className="brand-mark__img" />
           </span>
           Next<span>Tech</span> Daily
         </Link>

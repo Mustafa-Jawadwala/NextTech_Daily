@@ -1,0 +1,19 @@
+/* ==========================================================================
+   Component: Brand Mark
+   The official NextTech Daily logo image (see src/components/BrandMark.jsx and
+   src/assets/brand/logo-mark.png). It renders inside the existing
+   `*__brand-mark` containers used by the sidebar, marketing navbar, footers,
+   and login, replacing the old placeholder Lucide "radio" glyph.
+
+   The per-container tiles (size, rounded shape, transparent background) are
+   adjusted in each container's own stylesheet so the logo artwork fills the
+   tile cleanly; this shared rule just sizes the image itself.
+   ========================================================================== */
+
+.brand-mark__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}

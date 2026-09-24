@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
+import BrandMark from "../components/BrandMark";
 
 /**
  * Login — Editorial Light authentication page.
@@ -35,7 +36,7 @@ export default function Login() {
     <div className="login">
       <div className="login__panel">
         <Link to="/" className="login__brand">
-          <span className="login__brand-mark"><Icon name="radio" /></span>
+          <span className="login__brand-mark"><BrandMark className="brand-mark__img" /></span>
           Next<span>Tech</span> Daily
         </Link>
 

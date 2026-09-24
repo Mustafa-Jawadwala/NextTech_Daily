@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import BrandMark from "./BrandMark";
 
 /**
  * The site-wide editorial footer for the logged-in app (Dashboard, Global
@@ -52,7 +53,7 @@ export default function AppFooter() {
       <div className="app-footer__inner">
         <div className="app-footer__brand-col">
           <Link to="/dashboard" className="app-footer__brand">
-            <span className="app-footer__brand-mark"><Icon name="radio" /></span>
+            <span className="app-footer__brand-mark"><BrandMark className="brand-mark__img" /></span>
             Next<span>Tech</span> Daily
           </Link>
           <p className="app-footer__mission">

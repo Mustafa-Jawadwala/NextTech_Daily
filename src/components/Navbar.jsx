@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import BrandMark from "./BrandMark";
 import ThemeToggle from "./ThemeToggle";
 
 export default function Navbar() {
@@ -21,7 +22,7 @@ export default function Navbar() {
       <div className="navbar__inner">
         <Link to="/" className="navbar__brand">
           <span className="navbar__brand-mark">
-            <Icon name="radio" />
+            <BrandMark className="brand-mark__img" />
           </span>
           Next<span>Tech</span> Daily
         </Link>

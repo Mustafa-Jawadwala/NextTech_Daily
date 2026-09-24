@@ -49,8 +49,7 @@
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
-  background: var(--color-gold-500);
-  color: var(--text-on-gold);
+  overflow: hidden;
   flex-shrink: 0;
 }
 

@@ -44,9 +44,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: var(--color-gold-soft);
-  color: var(--color-gold-500);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
 .app-footer__brand-mark svg {
