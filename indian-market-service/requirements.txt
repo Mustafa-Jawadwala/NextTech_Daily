@@ -1,0 +1,17 @@
+# Indian market sidecar — only what nse_client.py and the HTTP layer
+# genuinely need. NOT the upstream MCP/FastMCP stack.
+#
+#   fastapi + uvicorn : the lightweight ASGI HTTP server that exposes
+#                       nse_client's functions to the Node provider. A
+#                       single event loop is required because nse_client
+#                       keeps ONE persistent curl_cffi AsyncSession behind
+#                       an asyncio.Lock (see its module docstring).
+#   curl_cffi         : NSE only serves clients it recognizes as a real
+#                       Chrome browser; AsyncSession(impersonate="chrome")
+#                       provides that TLS/JA3 fingerprint.
+#   yfinance          : the existing Yahoo Finance fallback for quotes and
+#                       history when NSE blocks/times out.
+fastapi==0.141.1
+uvicorn==0.53.0
+curl_cffi==0.16.3
+yfinance==1.7.0

@@ -135,7 +135,7 @@ async function fetchIndianOverview() {
   const settled = await Promise.allSettled(INDIAN_INDICES.map((name) => indianMarket.getIndex(name)));
   const ok = settled
     .filter((r) => r.status === "fulfilled")
-    .map((r) => ({ market: "IN", symbol: r.value.index, last: toNumber(r.value.last), changePercent: toNumber(r.value.changePercent) }))
+    .map((r) => ({ market: "IN", symbol: r.value.index, last: toNumber(r.value.last), change: toNumber(r.value.change), changePercent: toNumber(r.value.changePercent) }))
     .filter((m) => m.last !== null || m.changePercent !== null);
   if (ok.length === 0) throw new Error("all Indian indices unavailable");
   return ok;
@@ -244,10 +244,57 @@ async function buildMarketStatus() {
 // ---- Verified articles (existing MongoDB layer, untouched) --------
 
 async function getVerifiedArticles() {
-  return articleRepository.getRecentArticles({ limit: 100 });
+  // A wider window than the news feed's default: Indian market coverage is
+  // sparser than global-tech coverage, so a 100-item window can miss it.
+  // 150 recent articles keeps the Mongo read cheap while giving the Indian
+  // selection enough to work with.
+  return articleRepository.getRecentArticles({ limit: 150 });
 }
 
-const MARKET_CATEGORIES = new Set(["business", "tech", "ai"]);
+// A story earns a place in market-related news only with DEFENSIBLE
+// evidence of a market/company relationship — never merely because it is
+// recent or happens to sit in a "business"/"tech" category (an entertainment
+// or sport story mis-filed under "business" is exactly the noise that gate
+// let through). Two kinds of evidence count, both derived from data we
+// already have, with no scoring or invented confidence:
+//   1. it names a tracked company or its ticker — the SAME symbolsMentionedIn
+//      mapping the rest of this file already uses, or
+//   2. it uses an explicit market/exchange term (NSE, Nifty, IPO, "stock
+//      market", …), matched with word boundaries so short tokens like "nse"
+//      or "ipo" can't hit inside an unrelated word.
+// A generic celebrity / sport / lifestyle story matches neither and is
+// dropped. No AI relevance score, no confidence %, no "business == market".
+const MARKET_TERM_PATTERNS = [
+  /\bnse\b/,
+  /\bbse\b/,
+  /\bnifty\b/,
+  /\bsensex\b/,
+  /\bsebi\b/,
+  /\bipo\b/,
+  /\bdalal street\b/,
+  /\bstock market\b/,
+  /\bstock exchange\b/,
+  /\bstock price\b/,
+  /\bshare price\b/,
+  /\bshares of\b/,
+  /\bmarket cap\b/,
+  /\bquarterly (results|earnings)\b/,
+  /\binitial public offering\b/,
+  /\bbombay stock exchange\b/,
+  /\bnational stock exchange\b/,
+];
+
+function mentionsMarketTerm(article) {
+  const haystack = articleText(article);
+  return MARKET_TERM_PATTERNS.some((re) => re.test(haystack));
+}
+
+/** True only when an article has a defensible market/company relationship
+ * (tracked symbol/company name OR an explicit market term). Used to gate
+ * marketMovingNews so unrelated stories never appear as "market news". */
+function isMarketRelevant(article) {
+  return symbolsMentionedIn(article).length > 0 || mentionsMarketTerm(article);
+}
 
 function articleText(article) {
   return `${article.title || ""} ${article.description || ""} ${article.content || ""}`.toLowerCase();
@@ -274,7 +321,7 @@ function symbolsMentionedIn(article) {
  */
 function buildRelatedMarketCoverage(articles) {
   return articles
-    .filter((a) => MARKET_CATEGORIES.has(a.category))
+    .filter(isMarketRelevant)
     .sort((a, b) => (b.trust?.score ?? 0) - (a.trust?.score ?? 0) || new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MARKET_MOVING_NEWS_LIMIT)
     .map((a) => ({
@@ -288,6 +335,164 @@ function buildRelatedMarketCoverage(articles) {
 }
 // Exported name kept for backward compatibility with earlier callers/tests.
 const buildMarketMovingNews = buildRelatedMarketCoverage;
+
+/* ---------------------------------------------------------------------------
+   DEDICATED INDIAN vs GLOBAL market-news selection.
+   ---------------------------------------------------------------------------
+   The single "related market coverage" list above ranks purely by trust score
+   and caps at 8, so higher-trust global-tech stories crowd out genuinely
+   Indian market coverage (Moneycontrol/Livemint Sensex/Nifty pieces score
+   lower and never reach the top 8). The Market page therefore looked "all
+   global". The fix is NOT to rename that list — it is two separate, honestly-
+   gated selections so each surface gets its own slots.
+
+   Evidence rules (no AI score, no confidence %, no "business == market"):
+   - A generic company-name mention is NOT enough on its own. A product/
+     feature story that merely says "Apple" or "Microsoft" is excluded.
+   - INDIAN: an explicit Indian market/regulator term (NSE, BSE, Nifty,
+     Sensex, SEBI, RBI, Dalal Street, the Indian exchanges) — these are
+     inherently market news — OR a tracked Indian company name together with
+     a material financial/corporate event.
+   - GLOBAL: a tracked global technology company (word-boundary matched, so
+     "apple" can't hit inside another word) together with a material
+     financial/corporate event ("earnings", "shares fall", "acquisition"…).
+   ------------------------------------------------------------------------- */
+
+// Material financial / corporate event vocabulary. Shared by both gates so a
+// bare company or exchange mention in a non-financial story doesn't qualify.
+const FINANCIAL_EVENT_PATTERNS = [
+  /\bearnings\b/,
+  /\bquarterly\b/,
+  /\bresults\b/,
+  /\brevenue\b/,
+  /\bnet (profit|loss)\b/,
+  /\bprofit\b/,
+  /\bshare price\b/,
+  /\bshares? of\b/,
+  /\bshares?\b[^.]{0,20}\b(rise|rises|rose|fell|fall|falls|jump|jumps|slump|slumps|surge|surges|drop|drops|gain|gains|crash|crashes|tank|tanks|plunge|plunges|slide|slides|rally|rallies|soar|soars|sink|sinks)\b/,
+  /\bstock\b[^.]{0,20}\b(rise|rises|rose|fell|fall|falls|price|surge|drop|drops|jump|rally|higher|lower)\b/,
+  /\bipo\b/,
+  /\blisting\b/,
+  /\bacquisition\b/,
+  /\bacquires?\b/,
+  /\bmerger\b/,
+  /\bstake\b/,
+  /\bmarket cap\b/,
+  /\bvaluation\b/,
+  /\bdividend\b/,
+  /\bbuyback\b/,
+  /\bguidance\b/,
+  /\b(order|contract) win\b/,
+];
+
+// Indian market/regulator terms — inherently market news, no extra event
+// term required (a Sensex/Nifty/SEBI headline IS market coverage).
+const INDIAN_MARKET_TERM_PATTERNS = [
+  /\bnse\b/,
+  /\bbse\b/,
+  /\bnifty\b/,
+  /\bsensex\b/,
+  /\bsebi\b/,
+  /\brbi\b/,
+  /\bdalal street\b/,
+  /\bbombay stock exchange\b/,
+  /\bnational stock exchange\b/,
+];
+
+// Tracked Indian companies (ticker + common name), word-boundary matched.
+const INDIAN_COMPANY_PATTERNS = [
+  /\btcs\b/, /\btata consultancy\b/,
+  /\binfosys\b/, /\binfy\b/,
+  /\bhcltech\b/, /\bhcl tech(nologies)?\b/,
+  /\bwipro\b/,
+  /\btech mahindra\b/, /\btechm\b/,
+];
+
+// Tracked global technology companies (ticker + common name), word-boundary
+// matched so "apple" can't match inside "pineapple"/"World Lung Day".
+const GLOBAL_COMPANY_PATTERNS = [
+  /\bapple\b/, /\baapl\b/,
+  /\bmicrosoft\b/, /\bmsft\b/,
+  /\balphabet\b/, /\bgoogle\b/, /\bgoogl\b/,
+  /\bamazon\b/, /\bamzn\b/,
+  /\bamd\b/,
+  /\bnvidia\b/, /\bnvda\b/,
+];
+
+function anyMatch(patterns, haystack) {
+  return patterns.some((re) => re.test(haystack));
+}
+
+// News relevance is judged on the HEADLINE (title + description) only, never
+// the full body. Verified reason: many sources (Moneycontrol, tech blogs)
+// carry market tickers, "shares"/"stock" widgets and related-links boilerplate
+// in `content`, which made unrelated stories (a NASA-comet piece, product
+// write-ups) match on body chrome rather than what the story is about. The
+// title + standfirst are editorial and describe the actual story, so gating on
+// them is both more precise and more honest. (`source.country` was evaluated
+// as an Indian signal and rejected — it is inconsistently populated: Indian
+// outlets like Moneycontrol are not reliably tagged INDIA.)
+function articleHeadline(article) {
+  return `${article.title || ""} ${article.description || ""}`.toLowerCase();
+}
+
+function hasFinancialEvent(article) {
+  return anyMatch(FINANCIAL_EVENT_PATTERNS, articleHeadline(article));
+}
+
+/** A story is Indian market news when its headline names an Indian market/
+ * regulator term (inherently market coverage) OR a tracked Indian company
+ * alongside a material financial/corporate event. A company name alone is not
+ * enough. */
+function isIndianMarketNews(article) {
+  const haystack = articleHeadline(article);
+  if (anyMatch(INDIAN_MARKET_TERM_PATTERNS, haystack)) return true;
+  return anyMatch(INDIAN_COMPANY_PATTERNS, haystack) && hasFinancialEvent(article);
+}
+
+/** A story is global technology/market news when its headline names a tracked
+ * global technology company AND carries a material financial/corporate event —
+ * never on a bare product/feature mention. */
+function isGlobalMarketNews(article) {
+  return anyMatch(GLOBAL_COMPANY_PATTERNS, articleHeadline(article)) && hasFinancialEvent(article);
+}
+
+function toNewsItem(a) {
+  return {
+    articleId: a.id,
+    title: a.title,
+    source: a.source?.name || "Unknown Source",
+    publishedAt: a.publishedAt,
+    trust: a.trust || null,
+    relatedSymbols: symbolsMentionedIn(a),
+  };
+}
+
+function rankNews(articles, limit) {
+  return [...articles]
+    .sort((a, b) => (b.trust?.score ?? 0) - (a.trust?.score ?? 0) || new Date(b.publishedAt) - new Date(a.publishedAt))
+    .slice(0, limit)
+    .map(toNewsItem);
+}
+
+const INDIAN_NEWS_LIMIT = 6;
+const GLOBAL_NEWS_LIMIT = 6;
+
+/** Indian market news only. Empty (honest) when nothing qualifies — never
+ * padded with unrelated stories. */
+function buildIndianMarketNews(articles) {
+  return rankNews(articles.filter(isIndianMarketNews), INDIAN_NEWS_LIMIT);
+}
+
+/** Global technology/market news only, excluding anything already selected as
+ * Indian so a story appears in one section, not both. */
+function buildGlobalMarketNews(articles, indianItems = []) {
+  const indianIds = new Set(indianItems.map((n) => n.articleId));
+  return rankNews(
+    articles.filter((a) => !indianIds.has(a.id) && isGlobalMarketNews(a)),
+    GLOBAL_NEWS_LIMIT
+  );
+}
 
 /**
  * Correlation only, never causation. A mover is anything at/above
@@ -337,7 +542,14 @@ function buildWhyIsItMoving(movers, articles) {
 async function getMarketData() {
   const globalSymbols = Array.from(new Set([...GLOBAL_TECH_SYMBOLS, ...GLOBAL_AI_SYMBOLS]));
 
-  const [marketStatus, overviewIn, overviewUs, techWatchIn, techWatchUs, signals, newsSection] = await Promise.all([
+  // PERF: every independent section is fetched in ONE parallel wave. AI Watch
+  // used to be awaited separately AFTER this wave, adding a second sequential
+  // Finnhub round-trip (~1.5s) to the cold-cache critical path for no reason —
+  // it depends on nothing here. Folding it into the same Promise.all removes
+  // that serialization. Only whyIsItMoving stays sequential (below) because it
+  // genuinely consumes the movers + news produced by this wave, and it is an
+  // in-memory computation (no upstream call), so it costs milliseconds.
+  const [marketStatus, overviewIn, overviewUs, techWatchIn, techWatchUs, signals, newsSection, aiWatchSection] = await Promise.all([
     buildMarketStatus(),
     section("market:overview:in", OVERVIEW_TTL, "mcp", fetchIndianOverview, []),
     section("market:overview:us", OVERVIEW_TTL, "finnhub-account-2", fetchGlobalOverview, []),
@@ -345,20 +557,14 @@ async function getMarketData() {
     section("market:techwatch:us", TECH_WATCH_TTL, "finnhub-account-2", () => fetchGlobalQuotes(GLOBAL_TECH_SYMBOLS), []),
     section("market:signals:in", SIGNALS_TTL, "mcp", fetchSignals, { topGainers: [], topLosers: [], sectorPerformance: [] }),
     section("market:news", NEWS_TTL, "mongodb", getVerifiedArticles, []),
+    section(
+      "market:aiwatch:us",
+      AI_WATCH_TTL,
+      "finnhub-account-2",
+      () => fetchGlobalQuotes(globalSymbols).then((all) => all.filter((q) => GLOBAL_AI_SYMBOLS.includes(q.symbol))),
+      []
+    ),
   ]);
-
-  // AI Watch depends on a second global-quotes fetch (AI symbol set
-  // overlaps but isn't identical to the tech-watch set); cached under
-  // its own key so it doesn't duplicate the techWatch:us fetch's cache
-  // entry, but the underlying Finnhub calls for shared symbols (MSFT,
-  // GOOGL, AMD) still land within the same TTL window in practice.
-  const aiWatchSection = await section(
-    "market:aiwatch:us",
-    AI_WATCH_TTL,
-    "finnhub-account-2",
-    () => fetchGlobalQuotes(globalSymbols).then((all) => all.filter((q) => GLOBAL_AI_SYMBOLS.includes(q.symbol))),
-    []
-  );
 
   const aiMovers = [...aiWatchSection.data].sort((a, b) => Math.abs(toNumber(b.changePercent) ?? 0) - Math.abs(toNumber(a.changePercent) ?? 0));
   const topAiMover = aiMovers[0];
@@ -393,6 +599,11 @@ async function getMarketData() {
     []
   );
 
+  // Two honest, non-overlapping news selections (see the selection helpers
+  // above). Indian first; global excludes anything already chosen as Indian.
+  const indianNews = buildIndianMarketNews(newsSection.data);
+  const globalNews = buildGlobalMarketNews(newsSection.data, indianNews);
+
   return {
     generatedAt: new Date().toISOString(),
     marketStatus,
@@ -401,6 +612,13 @@ async function getMarketData() {
     aiWatch: { ...aiWatchSection, data: { brief: aiBrief, movers: aiMovers } },
     signals,
     whyIsItMoving,
+    // Dedicated Indian and Global technology/market news surfaces. Both carry
+    // the section envelope (status/mode/updatedAt) from the shared news fetch,
+    // so the frontend keeps its updated/stale/unavailable handling.
+    indianMarketNews: { ...newsSection, data: indianNews },
+    globalMarketNews: { ...newsSection, data: globalNews },
+    // Kept for backward compatibility with earlier callers/tests; not consumed
+    // by the redesigned Market page.
     marketMovingNews: { ...newsSection, data: buildRelatedMarketCoverage(newsSection.data) },
   };
 }
@@ -413,8 +631,14 @@ module.exports = {
   normalizeIndianMover,
   buildMarketMovingNews,
   buildRelatedMarketCoverage,
+  buildIndianMarketNews,
+  buildGlobalMarketNews,
+  isIndianMarketNews,
+  isGlobalMarketNews,
+  hasFinancialEvent,
   buildWhyIsItMoving,
   symbolsMentionedIn,
+  isMarketRelevant,
   section,
   SYMBOL_NAMES,
   MOVER_THRESHOLD_PERCENT,

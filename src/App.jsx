@@ -12,6 +12,7 @@ import Explore from "./pages/Explore";
 import NewsDetails from "./pages/NewsDetails";
 import Profile from "./pages/Profile";
 import GlobalNews from "./pages/GlobalNews";
+import Market from "./pages/Market";
 import Categories from "./pages/Categories";
 import Countries from "./pages/Countries";
 import Bookmarks from "./pages/Bookmarks";
@@ -34,6 +35,7 @@ export default function App() {
                 <Route path="/explore" element={<Explore />} />
                 <Route path="/news" element={<GlobalNews />} />
                 <Route path="/news/:id" element={<NewsDetails />} />
+                <Route path="/market" element={<Market />} />
                 <Route path="/categories" element={<Categories />} />
                 <Route path="/countries" element={<Countries />} />
                 <Route path="/bookmarks" element={<Bookmarks />} />

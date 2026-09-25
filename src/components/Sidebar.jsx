@@ -14,6 +14,7 @@ const DISCOVER_LINKS = [
 ];
 
 const UNDERSTAND_LINKS = [
+  { to: "/market", label: "Market Intelligence", icon: "activity" },
   { to: "/ai-assistant", label: "AI Assistant", icon: "bot" },
   { to: "/digest", label: "Daily Digest", icon: "mail" },
 ];

@@ -56,6 +56,19 @@ _initialized = False
 # first caller actually do the warm-up; everyone else just waits for it.
 _session_lock = asyncio.Lock()
 
+# Serializes the yfinance quote fallback. Measured fact: Yahoo rate-limits
+# CONCURRENT requests from one IP server-side — firing the five tech quotes
+# at once took ~10.5s (each throttled), versus ~1.4s each when issued one at
+# a time (~7s total, no throttle). NSE's quote-equity is blocked for this
+# client so every /quote falls through to yfinance, and market.js fires five
+# at once, so without this gate the cold burst is throttled past Node's 8s
+# timeout. This gates ONLY the yfinance fallback path — the fast NSE index/
+# gainers/losers/sector calls stay fully concurrent (this is targeted, not
+# blanket serialization). Combined with to_thread the gated call still runs
+# off the event loop, so the loop stays free for other sections while a quote
+# waits its ~1.4s.
+_yf_quote_lock = asyncio.Lock()
+
 
 async def _init_session() -> AsyncSession:
     global _session, _initialized
@@ -104,35 +117,51 @@ async def get_quote(symbol: str) -> dict:
 
 
 async def _yf_quote(symbol: str) -> dict:
-    import yfinance as yf
+    # yfinance is a synchronous, blocking library (it uses `requests`, not
+    # asyncio). Calling `ticker.info` directly inside this coroutine would
+    # block the sidecar's SINGLE event loop for the whole ~1.5s network
+    # round-trip, stalling every other concurrent section, so we run it in a
+    # worker thread (asyncio.to_thread) to keep the loop free. On top of that
+    # we serialize under _yf_quote_lock: NSE quote-equity is blocked for this
+    # client, so all five INDIAN_TECH_SYMBOLS quotes fall through to yfinance,
+    # and market.js fires them at once. Measured cold, five CONCURRENT yfinance
+    # quotes hit Yahoo's per-IP throttle (~10.5s); serialized they are ~1.4s
+    # each (~7s), so the gate trades useless "parallelism" for avoiding the
+    # throttle. The loop stays free during each thread call, so the fast NSE
+    # sections still complete concurrently. Shape returned is unchanged.
+    def _blocking() -> dict:
+        import yfinance as yf
 
-    ticker = yf.Ticker(f"{symbol.upper()}.NS")
-    info = ticker.info
-    return {
-        "info": {
-            "companyName": info.get("longName", info.get("shortName", "")),
-            "industry": info.get("industry", ""),
-            "symbol": symbol.upper(),
-        },
-        "priceInfo": {
-            "lastPrice": info.get("regularMarketPrice") or info.get("currentPrice"),
-            "change": info.get("regularMarketChange"),
-            "pChange": info.get("regularMarketChangePercent"),
-            "open": info.get("regularMarketOpen") or info.get("open"),
-            "close": info.get("regularMarketPreviousClose") or info.get("previousClose"),
-            "intraDayHighLow": {
-                "max": info.get("regularMarketDayHigh") or info.get("dayHigh"),
-                "min": info.get("regularMarketDayLow") or info.get("dayLow"),
+        ticker = yf.Ticker(f"{symbol.upper()}.NS")
+        info = ticker.info
+        return {
+            "info": {
+                "companyName": info.get("longName", info.get("shortName", "")),
+                "industry": info.get("industry", ""),
+                "symbol": symbol.upper(),
             },
-            "weekHighLow": {
-                "max": info.get("fiftyTwoWeekHigh"),
-                "min": info.get("fiftyTwoWeekLow"),
+            "priceInfo": {
+                "lastPrice": info.get("regularMarketPrice") or info.get("currentPrice"),
+                "change": info.get("regularMarketChange"),
+                "pChange": info.get("regularMarketChangePercent"),
+                "open": info.get("regularMarketOpen") or info.get("open"),
+                "close": info.get("regularMarketPreviousClose") or info.get("previousClose"),
+                "intraDayHighLow": {
+                    "max": info.get("regularMarketDayHigh") or info.get("dayHigh"),
+                    "min": info.get("regularMarketDayLow") or info.get("dayLow"),
+                },
+                "weekHighLow": {
+                    "max": info.get("fiftyTwoWeekHigh"),
+                    "min": info.get("fiftyTwoWeekLow"),
+                },
             },
-        },
-        "securityWiseDP": {
-            "quantityTraded": info.get("regularMarketVolume") or info.get("volume"),
-        },
-    }
+            "securityWiseDP": {
+                "quantityTraded": info.get("regularMarketVolume") or info.get("volume"),
+            },
+        }
+
+    async with _yf_quote_lock:
+        return await asyncio.to_thread(_blocking)
 
 
 # ── Index Data (NSE blocked -> extract from allIndices) ───────
@@ -178,7 +207,10 @@ async def get_gainers_losers() -> dict:
 
 @cached(ttl=120)
 async def get_top_losers() -> dict:
-    return await _fetch("live-analysis-variations", {"index": "losers"})
+    # NSE spells the losers bucket "loosers" (double-o) on this endpoint.
+    # Passing "losers" returns {"data": "Missing index or key."} — an empty
+    # result, not an error — so the losers section silently came up blank.
+    return await _fetch("live-analysis-variations", {"index": "loosers"})
 
 
 @cached(ttl=300)
@@ -191,7 +223,9 @@ async def get_historical(symbol: str, series: str = "EQ", from_date: str = "", t
     try:
         return await _fetch("historical/cm/equity", params)
     except Exception:
-        return _yf_historical(symbol, from_date, to_date)
+        # Same reason as _yf_quote: _yf_historical is blocking yfinance
+        # work, so run it off the event loop rather than stalling it.
+        return await asyncio.to_thread(_yf_historical, symbol, from_date, to_date)
 
 
 def _yf_historical(symbol: str, from_date: str = "", to_date: str = "") -> dict:
