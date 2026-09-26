@@ -1,20 +1,68 @@
 const { getProvider } = require("../providers");
 const { enrichArticle } = require("./enrichArticle");
+const gnewsBudget = require("./gnewsBudget");
 const articleRepository = require("../db/articleRepository");
 const { titleSimilarity, TITLE_SIMILARITY_THRESHOLD } = require("../db/articleRepository");
 
 /**
- * Differentiated ingestion schedule:
- * - General India categories: every 15 minutes
+ * Differentiated ingestion schedule.
+ *
+ * Global / worldwide coverage (unchanged):
  * - Technology worldwide: every 30 minutes
  * - AI worldwide: every 30 minutes
  * - Education India: every 60 minutes
+ *
+ * India coverage model (added — see the GNews coverage audit):
+ * - CORE INDIA: `general-india` (broad top-headlines) every 20 min +
+ *   `india-nation` (top-headlines category=nation) every 20 min. Together these
+ *   carry national headlines and politics/policy signal.
+ * - REGIONAL DISCOVERY: `india-regional` rotates one state/region keyword per
+ *   tick through the /search endpoint (sorted newest-first). Rotation keeps it
+ *   to a single request per tick — no regional query storm.
+ * - PUBLIC INSTITUTIONS: `india-institutions` rotates one institution/national-
+ *   development keyword per tick through /search. Coverage discovery only —
+ *   attribution is preserved and viewpoints are never ranked or filtered.
+ *
+ * Every India /search feed carries country=in and sortby=publishedAt so it
+ * surfaces fresh, genuinely-Indian local stories that never reach the general
+ * headline feed. All feeds flow through the same dedup -> persist -> enrich
+ * pipeline below; cross-publisher syndication is collapsed by the existing
+ * title-similarity dedup.
+ *
+ * Quota: GNews's hard limit on this account is 500 requests/day. These
+ * intervals total ~360 scheduled requests/day, leaving ~140/day of headroom
+ * for the startup pass, controlled tests and retries. A process-level budget
+ * guard (services/gnewsBudget.js) enforces the cap regardless.
  *
  * NEWS_INGEST_INTERVAL_MINUTES, if set, overrides ALL feed
  * intervals (backward compatibility with the previous single-interval config).
  */
 const DEFAULT_FEEDS = [
-  { name: "general-india", params: { country: "in", language: "en" }, intervalMinutes: 15 },
+  { name: "general-india", params: { country: "in", language: "en" }, intervalMinutes: 20 },
+  { name: "india-nation", params: { endpoint: "top-headlines", country: "in", category: "nation", language: "en", max: 10 }, intervalMinutes: 20 },
+  {
+    name: "india-regional",
+    params: { endpoint: "search", country: "in", language: "en", sortby: "publishedAt", max: 10 },
+    // One region per tick, cycled in order. Keeps the daily request cost flat
+    // (a single GNews call per tick) while still refreshing every region across
+    // the rotation window — no all-states-every-cycle query storm.
+    queryRotation: [
+      "Uttarakhand", "Maharashtra", "Karnataka", "Gujarat", "Tamil Nadu", "Kerala",
+      "West Bengal", "Rajasthan", "Uttar Pradesh", "Delhi", "Telangana", "Andhra Pradesh",
+    ],
+    intervalMinutes: 30,
+  },
+  {
+    name: "india-institutions",
+    params: { endpoint: "search", country: "in", language: "en", sortby: "publishedAt", max: 10 },
+    // One institution/national-development topic per tick — coverage discovery,
+    // not political ranking. Multiple sources per topic are retained by design.
+    queryRotation: [
+      "Election Commission of India", "Supreme Court India", "Parliament India",
+      "Reserve Bank of India", "SEBI", "Lok Sabha", "Rajya Sabha",
+    ],
+    intervalMinutes: 30,
+  },
   { name: "technology-worldwide", params: { category: "technology", language: "en" }, intervalMinutes: 30 },
   { name: "ai-worldwide", params: { category: "technology", keyword: "artificial intelligence", language: "en" }, intervalMinutes: 30 },
   { name: "education-india", params: { country: "in", category: "science", keyword: "education", language: "en" }, intervalMinutes: 60 },
@@ -24,6 +72,24 @@ const DEFAULT_FEEDS = [
 const running = new Map();
 // Per-feed interval handles: feed name -> intervalId
 const intervals = new Map();
+// Per-feed rotation cursor for feeds that use `queryRotation`: name -> index
+const rotationCursor = new Map();
+
+/**
+ * Resolves the effective GNews params for one run of a feed. For a rotating
+ * feed it picks the current query from `queryRotation`, merges it in as the
+ * search keyword, and advances the cursor so the next tick uses the next query.
+ * Non-rotating feeds return their params unchanged.
+ */
+function resolveFeedParams(feed) {
+  if (!Array.isArray(feed.queryRotation) || feed.queryRotation.length === 0) {
+    return feed.params;
+  }
+  const idx = rotationCursor.get(feed.name) || 0;
+  const query = feed.queryRotation[idx % feed.queryRotation.length];
+  rotationCursor.set(feed.name, idx + 1);
+  return { ...feed.params, q: query };
+}
 
 /**
  * One ingestion pass for a specific feed.
@@ -66,11 +132,24 @@ async function runIngestion(feedName = "general-india") {
   const stats = { fetched: 0, new: 0, duplicates: 0, enriched: 0, failed: 0 };
 
   try {
+    // Quota guard: reserve one GNews request against the daily budget BEFORE
+    // resolving the rotation query or hitting the network. If the budget is
+    // exhausted we skip this run entirely rather than exceed the cap — and the
+    // rotation cursor is left untouched, so no region/topic is silently burned.
+    const budget = await gnewsBudget.tryConsume();
+    if (!budget.allowed) {
+      console.log(
+        `[NextTech Daily] GNews daily request budget reached (${budget.used}/${budget.budget}) — ` +
+        `skipping "${feed.name}" until the next UTC day.`
+      );
+      return { skipped: true, reason: "daily-budget", used: budget.used, budget: budget.budget };
+    }
+
     console.log(`[NextTech Daily] Background ingestion started — feed: ${feed.name}`);
 
     let articles;
     try {
-      articles = await getProvider().fetchArticles(feed.params);
+      articles = await getProvider().fetchArticles(resolveFeedParams(feed));
     } catch (err) {
       console.error(`[NextTech Daily] Ingestion: provider fetch failed for "${feed.name}":`, err.message);
       throw err;
@@ -166,7 +245,7 @@ async function runIngestion(feedName = "general-india") {
 
 /**
  * Starts the differentiated background scheduler — one interval per feed.
- * Feed intervals are fixed by DEFAULT_FEEDS (15/30/30/60 minutes).
+ * Feed intervals are fixed by DEFAULT_FEEDS (per-feed, 15–60 minutes).
  * NEWS_INGEST_INTERVAL_MINUTES, if set, overrides all feed intervals
  * (backward compatibility with the previous single-interval config).
  *
@@ -181,25 +260,32 @@ async function runIngestion(feedName = "general-india") {
 function startScheduler() {
   const globalOverride = Number(process.env.NEWS_INGEST_INTERVAL_MINUTES);
 
-  for (const feed of DEFAULT_FEEDS) {
+  DEFAULT_FEEDS.forEach((feed, index) => {
     const minutes = globalOverride || feed.intervalMinutes;
     const intervalMs = minutes * 60 * 1000;
 
+    // Deterministic staggering: offset each feed's start time by 15 seconds.
+    // This prevents concurrent bursts to providers when the server starts
+    // or when multiple intervals tick simultaneously.
+    const staggerDelay = index * 15000;
+
     console.log(
       `[NextTech Daily] Ingestion scheduler started — ` +
-      `feed: ${feed.name} — every ${minutes} minute(s)`
+      `feed: ${feed.name} — every ${minutes} minute(s) (stagger: ${staggerDelay}ms)`
     );
 
-    const handle = setInterval(() => {
-      runIngestion(feed.name).catch((err) => {
-        console.error(`[NextTech Daily] Scheduled ingestion run failed for "${feed.name}":`, err.message);
-      });
-    }, intervalMs);
+    setTimeout(() => {
+      const handle = setInterval(() => {
+        runIngestion(feed.name).catch((err) => {
+          console.error(`[NextTech Daily] Scheduled ingestion run failed for "${feed.name}":`, err.message);
+        });
+      }, intervalMs);
 
-    // Don't let this interval alone keep the process alive (e.g. in tests).
-    if (handle.unref) handle.unref();
-    intervals.set(feed.name, handle);
-  }
+      // Don't let this interval alone keep the process alive (e.g. in tests).
+      if (handle.unref) handle.unref();
+      intervals.set(feed.name, handle);
+    }, staggerDelay);
+  });
 
   return intervals;
 }
