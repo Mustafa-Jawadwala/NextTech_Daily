@@ -9,7 +9,7 @@ import { NewsData } from "../data/newsData";
 const STEPS = [
   {
     title: "We pull the raw feed",
-    desc: "NextTech Daily ingests breaking coverage from over 12,000 global sources, around the clock, across every region and language.",
+    desc: "NextTech Daily ingests breaking coverage from a broad range of global and Indian sources, around the clock.",
   },
   {
     title: "AI reads and distills it",
@@ -17,7 +17,7 @@ const STEPS = [
   },
   {
     title: "You get the clear version",
-    desc: "Skim the summary, ask a follow-up question, or get a personalized digest delivered every morning.",
+    desc: "Skim the summary, ask a follow-up question, or browse a clean daily digest of what matters.",
   },
 ];
 
@@ -69,22 +69,22 @@ export default function Landing() {
                 News, <span className="text-gradient">distilled.</span>
               </h1>
               <p className="text-lede">
-                NextTech Daily reads thousands of sources so you don't have to —
+                NextTech Daily reads the day's coverage so you don't have to —
                 then summarizes, simplifies, and scores the tone of every
                 story that matters to you.
               </p>
 
               <div className="hero__actions">
-                <Link to="/dashboard" className="btn btn-primary btn-lg">
-                  Try it free <Icon name="arrow-right" />
+                <Link to="/signup" className="btn btn-primary btn-lg">
+                  Create free account <Icon name="arrow-right" />
                 </Link>
-                <a href="#how-it-works" className="btn btn-ghost btn-lg">
-                  See how it works
-                </a>
+                <Link to="/dashboard" className="btn btn-ghost btn-lg">
+                  Explore the news
+                </Link>
               </div>
 
               <p className="hero__proof">
-                <b>12,000+</b> sources · <b>&lt;5s</b> avg. summary time · no credit card required
+                Free to start · Summaries, sentiment &amp; plain-language explanations on every story
               </p>
             </div>
 
@@ -116,7 +116,7 @@ export default function Landing() {
                     <Icon name="trending-up" /> Positive
                   </span>
                   <span className="summary-card__time">
-                    <Icon name="zap" /> 4.2s to summarize
+                    <Icon name="sparkles" /> AI summary
                   </span>
                 </div>
               </div>
@@ -128,9 +128,7 @@ export default function Landing() {
         <section className="trust-strip">
           <div className="container">
             <p>
-              Summarizing live coverage from <strong>Reuters</strong>,{" "}
-              <strong>Associated Press</strong>, <strong>Bloomberg</strong>,{" "}
-              <strong>The Guardian</strong>, <strong>Al Jazeera</strong> and 12,000+ more
+              Summarizing live coverage from leading global and Indian newsrooms
             </p>
           </div>
         </section>
@@ -160,8 +158,8 @@ export default function Landing() {
           <div className="container">
             <div className="section-head align-center">
               <span className="eyebrow">See it for yourself</span>
-              <h2>This is exactly what you'll see</h2>
-              <p className="text-lede">Real card, real AI summary, real sentiment — no mockups.</p>
+              <h2>This is how each story looks</h2>
+              <p className="text-lede">A sample card — summary, sentiment and plain-language explanation, the way you'll see it in the app.</p>
             </div>
 
             <div className="live-preview__grid">
@@ -180,10 +178,10 @@ export default function Landing() {
               <h2>
                 Stop skimming.<br />Start understanding.
               </h2>
-              <p>Join NextTech Daily and get your first personalized digest tomorrow morning.</p>
+              <p>Create your free account and start reading the clear version of the news today.</p>
               <div className="final-cta__actions">
-                <Link to="/dashboard" className="btn btn-primary btn-lg">Try it free</Link>
-                <a href="#" className="btn btn-ghost btn-lg">I already have an account</a>
+                <Link to="/signup" className="btn btn-primary btn-lg">Create free account</Link>
+                <Link to="/login" className="btn btn-ghost btn-lg">I already have an account</Link>
               </div>
             </div>
           </div>

@@ -3,10 +3,17 @@ import { useNavigate } from "react-router-dom";
 import Icon from "./Icon";
 import ThemeToggle from "./ThemeToggle";
 import ProfileDropdown from "./ProfileDropdown";
+import NotificationBell from "./NotificationBell";
+import { useAuth } from "../context/AuthContext";
+import { displayNameFromUser } from "../lib/userDisplay";
 
 export default function AppNavbar({ title, subtitle, onSidebarToggle }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
+
+  // Only greet a genuinely signed-in user; logged-out visitors see no greeting.
+  const greetingName = user ? displayNameFromUser(user, "") : "";
 
   // Search is a real navigation to the Explore hub, which queries the backend
   // against the whole stored dataset (not just the ~50 loaded into the feed).
@@ -59,6 +66,11 @@ export default function AppNavbar({ title, subtitle, onSidebarToggle }) {
         </form>
 
         <div className="navbar__actions">
+          {greetingName && (
+            <span className="navbar__greeting" title={`Signed in as ${greetingName}`}>
+              Welcome, <b>{greetingName}</b>
+            </span>
+          )}
           {/* Compact search entry point for narrow widths where the full search
               bar is hidden — routes to the same Explore hub. */}
           <button
@@ -68,9 +80,7 @@ export default function AppNavbar({ title, subtitle, onSidebarToggle }) {
           >
             <Icon name="search" />
           </button>
-          <button className="btn-icon" aria-label="Notifications">
-            <Icon name="bell" />
-          </button>
+          <NotificationBell />
           <ThemeToggle />
           <ProfileDropdown />
         </div>

@@ -1,35 +1,66 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import Icon from "../components/Icon";
 import BrandMark from "../components/BrandMark";
+import { useAuth } from "../context/AuthContext";
+import { isValidEmail } from "../lib/authValidation";
+import { mapAuthError } from "../lib/authErrors";
 
 /**
- * Login — Editorial Light authentication page.
+ * Login — Editorial Light authentication page, wired to Supabase Auth.
  *
- * This is a real UI, but there is NO authentication backend yet, so it must
- * never fake a successful sign-in: on submit it does not call an API, set a
- * session, or store credentials. It shows an honest "not available yet"
- * notice instead. The page also makes clear that reading NextTechDaily never
- * requires an account (a prominent "Continue reading without an account"
- * route back to the public product).
- *
- * When a real auth API exists, wire it into handleSubmit (the loading/error
- * states below are already structured for it).
+ * Honesty: it never fakes a session. On submit it calls the real
+ * signInWithPassword via useAuth(); a failure shows the provider's error, a
+ * success lets AuthContext's onAuthStateChange update state and we redirect to
+ * wherever the user was headed (ProtectedRoute stashes that in
+ * location.state.from) or the dashboard. If Supabase isn't configured we say so
+ * plainly instead of pretending. Reading never requires an account — the
+ * prominent "Continue reading without an account" route stays.
  */
 export default function Login() {
+  const { signIn, isConfigured } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || "/dashboard";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // No authentication backend exists yet. Do NOT claim success, create a
-    // session, or store anything — report the honest status.
-    setNotice({
-      type: "info",
-      text: "Account sign-in isn't available yet. NextTechDaily is free to read without an account — accounts and saved stories are coming soon.",
-    });
+    setError(null);
+
+    if (!isConfigured) {
+      setError("Sign-in isn't configured yet. Add Supabase credentials to enable accounts.");
+      return;
+    }
+    if (!email.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (!password) {
+      setError("Please enter your password.");
+      return;
+    }
+
+    setLoading(true);
+    const { error: signInError } = await signIn(email.trim(), password);
+    setLoading(false);
+
+    if (signInError) {
+      setError(mapAuthError(signInError, { context: "login" }));
+      return;
+    }
+
+    // Session is live; AuthContext picks it up via onAuthStateChange.
+    navigate(redirectTo, { replace: true });
   };
 
   return (
@@ -56,6 +87,7 @@ export default function Login() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
             />
           </label>
 
@@ -69,6 +101,7 @@ export default function Login() {
                 placeholder="Your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
               />
               <button
                 type="button"
@@ -83,22 +116,20 @@ export default function Login() {
           </label>
 
           <div className="login__row">
-            <span className="login__muted">Forgot password?</span>
+            <Link to="/forgot-password" className="login__forgot">Forgot password?</Link>
           </div>
 
-          {notice && (
-            <p className={`login__notice login__notice--${notice.type}`} role="status">
-              {notice.text}
-            </p>
+          {error && (
+            <p className="login__notice login__notice--error" role="alert">{error}</p>
           )}
 
-          <button type="submit" className="btn btn-primary btn-block btn-lg">
-            Sign in
+          <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={loading}>
+            {loading ? "Signing in…" : "Sign in"}
           </button>
 
           <p className="login__create">
             New to NextTechDaily?{" "}
-            <span className="login__create-soon">Create account — coming soon</span>
+            <Link to="/signup" className="login__create-link">Create account</Link>
           </p>
         </form>
 

@@ -4,6 +4,7 @@ import TrustBadge from "./TrustBadge";
 import { NewsData } from "../data/newsData";
 import { timeAgo, shareArticle } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
+import { useAuth } from "../context/AuthContext";
 import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
 
@@ -25,7 +26,8 @@ import { useToast } from "../context/ToastContext";
  * independently so the caller can vary density across the grid.
  */
 export default function StoryCard({ article, variant = "default", showDeck = false }) {
-  const { has } = useBookmarks();
+  const { has, toggle } = useBookmarks();
+  const { user } = useAuth();
   const { openAccountPrompt } = useAccountPrompt();
   const { showToast } = useToast();
 
@@ -42,8 +44,13 @@ export default function StoryCard({ article, variant = "default", showDeck = fal
   const handleBookmark = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    // Bookmarking is account-gated this phase: open the prompt, persist nothing.
-    openAccountPrompt();
+    // Signed in -> persist the toggle; logged out -> open the account prompt.
+    if (!user) {
+      openAccountPrompt();
+      return;
+    }
+    showToast(isBookmarked ? "Removed from saved" : "Saved to your library", "success");
+    toggle(article.id);
   };
 
   const handleShare = (e) => {

@@ -201,18 +201,28 @@ async function runIngestion(feedName = "general-india") {
         try {
           const enrichment = await enrichArticle(article, article.id);
           enrichedArticle = { ...article, ...enrichment };
-          stats.enriched++;
+          // enrichArticle returns an honest failure marker (enrichmentFailed)
+          // rather than throwing when both AI providers are down. Count it as
+          // a failure, not an enrichment, and store it truthfully — never a
+          // fabricated "world" category.
+          if (enrichment.enrichmentFailed) {
+            stats.failed++;
+          } else {
+            stats.enriched++;
+          }
         } catch (err) {
           // enrichArticle is designed to never throw, but this guard means
-          // one unexpected failure still leaves the article stored — just
-          // without AI enrichment — instead of losing it.
+          // one unexpected failure still leaves the article stored — flagged
+          // as an HONEST enrichment failure (uncategorized, no fabricated
+          // summary/sentiment/trust), never mislabeled "world".
           console.warn(`[NextTech Daily] Ingestion: enrichment failed for "${article.title}":`, err.message);
           enrichedArticle = {
             ...article,
-            category: "world",
-            summary: article.description || "AI summary is not available for this story.",
-            simpleExplanation: article.description || "A simplified explanation is not available for this story.",
-            sentiment: "neutral",
+            category: null,
+            enrichmentFailed: true,
+            summary: null,
+            simpleExplanation: null,
+            sentiment: null,
             trust: null,
           };
           stats.failed++;

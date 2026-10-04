@@ -177,6 +177,71 @@
   color: var(--text-secondary);
 }
 
+.login__notice--error {
+  background: var(--color-negative-soft);
+  border: 1px solid var(--color-negative);
+  color: var(--color-negative);
+}
+
+.login__notice--success {
+  background: var(--color-positive-soft);
+  border: 1px solid var(--color-positive);
+  color: var(--color-positive);
+}
+
+/* "Forgot password?" link, right-aligned under the password field via .login__row. */
+.login__forgot {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--color-gold-500);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.login__forgot:hover {
+  color: var(--color-gold-600);
+}
+
+/* Live password-policy checklist (Signup, Reset, Settings change-password). */
+.password-requirements {
+  list-style: none;
+  margin: calc(-1 * var(--space-1)) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.password-requirements__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.password-requirements__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.password-requirements__item--ok {
+  color: var(--color-positive);
+}
+
+.password-requirements__item--pending {
+  color: var(--text-secondary);
+}
+
+.password-requirements__item--idle {
+  color: var(--text-muted);
+}
+
+
 .login__create {
   text-align: center;
   font-size: var(--fs-sm);

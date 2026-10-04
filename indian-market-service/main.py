@@ -35,13 +35,42 @@ Honesty rules (mirrors the Node side's toNumber/never-fake convention):
 from __future__ import annotations
 
 import asyncio
+import hmac
+import logging
 import math
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 import nse_client
+
+logger = logging.getLogger("indian-market-sidecar")
+
+# Shared service-to-service secret. This sidecar is only ever called by the
+# Node backend (providers/indianMarket.js), never by a browser, so a single
+# opaque token is the right shape — not per-user auth. Read once at import.
+#
+# Fail-safe development behavior: if the token is NOT configured, the gate
+# stays dormant (every request is accepted) so the local app keeps working
+# without extra setup. A single value-free warning is logged so the dormant
+# state is never silent. The token itself is NEVER logged or returned.
+SERVICE_TOKEN = os.environ.get("INDIAN_MARKET_SERVICE_TOKEN", "").strip()
+
+# Framework docs are disabled (openapi_url=None below), so these paths do not
+# exist and always 404. They are exempted from the token gate so they resolve
+# to a clean 404 rather than a 401 even when enforcement is on — a probe of a
+# disabled docs path should reveal "not here", and it exposes no data either
+# way. Every real endpoint (including /health) stays gated when a token is set.
+_UNGATED_PATHS = frozenset({"/docs", "/redoc", "/openapi.json"})
+
+if not SERVICE_TOKEN:
+    logger.warning(
+        "INDIAN_MARKET_SERVICE_TOKEN is not set: the X-Service-Token gate is "
+        "DISABLED (local development mode, all requests accepted). Set the "
+        "token in the deployed environment to require authenticated calls."
+    )
 
 
 @asynccontextmanager
@@ -76,8 +105,26 @@ app = FastAPI(
     title="NextTechDaily Indian Market Sidecar",
     docs_url=None,
     redoc_url=None,
+    openapi_url=None,
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def enforce_service_token(request: Request, call_next):
+    """Reject any request lacking the shared X-Service-Token when a token is
+    configured. Dormant (no-op) when INDIAN_MARKET_SERVICE_TOKEN is unset, so
+    local development keeps working. Uses a constant-time compare so a wrong
+    token can't be discovered by timing, and never echoes the token back.
+    """
+    if SERVICE_TOKEN and request.url.path not in _UNGATED_PATHS:
+        provided = request.headers.get("X-Service-Token")
+        # Missing header -> 401. Present header -> constant-time byte compare.
+        if provided is None or not hmac.compare_digest(
+            provided.encode("utf-8"), SERVICE_TOKEN.encode("utf-8")
+        ):
+            return JSONResponse(status_code=401, content={"error": "unauthorized"})
+    return await call_next(request)
 
 # A single call should never outlive the Node client's 8s axios timeout by
 # much; this outer guard just stops a truly hung upstream from pinning the

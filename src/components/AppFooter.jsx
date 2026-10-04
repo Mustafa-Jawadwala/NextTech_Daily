@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
-import Icon from "./Icon";
 import BrandMark from "./BrandMark";
 
 /**
  * The site-wide editorial footer for the logged-in app (Dashboard, Global
- * News, Categories, Countries, Bookmarks, Digest, AI Assistant, Profile,
+ * News, Categories, Bookmarks, Digest, AI Assistant, Profile,
  * Settings, article pages) — rendered once by AppLayout so it appears
  * consistently everywhere the app shell is used.
  *
@@ -24,9 +23,8 @@ const FOOTER_GROUPS = [
     heading: "Discover",
     links: [
       { to: "/dashboard", label: "Today" },
-      { to: "/news", label: "Global News" },
+      { to: "/news", label: "Tech & AI News" },
       { to: "/categories", label: "Categories" },
-      { to: "/countries", label: "Countries" },
       { to: "/bookmarks", label: "Bookmarks" },
     ],
   },
@@ -35,6 +33,13 @@ const FOOTER_GROUPS = [
     links: [
       { to: "/ai-assistant", label: "AI Assistant" },
       { to: "/digest", label: "Daily Digest" },
+    ],
+  },
+  {
+    heading: "Company",
+    links: [
+      { to: "/about", label: "About" },
+      { to: "/contact", label: "Contact" },
     ],
   },
   {

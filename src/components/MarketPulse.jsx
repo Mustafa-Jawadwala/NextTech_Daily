@@ -8,12 +8,14 @@ import { useMarket } from "../hooks/useMarket";
  * Finnhub StockTicker: one server-side, cached, fact-checked source instead
  * of a browser-exposed API key and a scrolling marquee.
  *
- * This is deliberately NOT a trading terminal. It shows: IN/US market
- * open-closed status, a few of the day's biggest tech movers, the backend's
- * deterministic AI-watch brief line, and up to three related verified
- * NextTechDaily stories that link back into /news/:id.
+ * This is deliberately NOT a trading terminal. It shows: the Indian market
+ * open-closed status, a few of the day's biggest Indian tech movers, the
+ * backend's deterministic AI-watch brief line, and up to three related
+ * verified NextTechDaily stories that link back into /news/:id.
  *
- * It honours the per-section envelope from the API:
+ * India-only by product decision — the US market status and US tech-watch
+ * movers are intentionally not surfaced here (the Market page is India-first
+ * too). It honours the per-section envelope from the API:
  *  - loading  -> skeleton
  *  - a section that fell back to its last-known-good value (mode:
  *    "stale_cache") -> a small "showing previous data" note, never presented
@@ -32,14 +34,11 @@ function statusLabel(value) {
   return "—";
 }
 
-// Merge the US + IN tech-watch sections, keep only rows with real numbers
-// (the API already nulls out missing prices/percents rather than zeroing
-// them), and surface the biggest absolute movers.
+// India-only: surface the biggest absolute movers from the Indian tech-watch
+// section, keeping only rows with real numbers (the API already nulls out
+// missing prices/percents rather than zeroing them).
 function collectMovers(market) {
-  const rows = [];
-  for (const section of [market?.techWatch?.us, market?.techWatch?.in]) {
-    if (Array.isArray(section?.data)) rows.push(...section.data);
-  }
+  const rows = Array.isArray(market?.techWatch?.in?.data) ? market.techWatch.in.data : [];
   return rows
     .filter((m) => m && m.symbol && typeof m.price === "number" && typeof m.changePercent === "number")
     .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))
@@ -48,7 +47,7 @@ function collectMovers(market) {
 
 // True when any section we actually display fell back to stale cache.
 function isStale(market) {
-  const sections = [market?.techWatch?.us, market?.techWatch?.in, market?.aiWatch, market?.marketMovingNews];
+  const sections = [market?.techWatch?.in, market?.aiWatch, market?.marketMovingNews];
   return sections.some((s) => s && s.status === "not_updated" && s.mode === "stale_cache");
 }
 
@@ -83,15 +82,13 @@ export default function MarketPulse() {
   }
 
   const statusIn = statusLabel(market.marketStatus?.IN);
-  const statusUs = statusLabel(market.marketStatus?.US);
 
   return (
     <div className="rail-card market-pulse">
       <h3><Icon name="activity" /> Market Pulse</h3>
 
       <div className="market-pulse__status">
-        <span>IN <b>{statusIn}</b></span>
-        <span>US <b>{statusUs}</b></span>
+        <span>India <b>{statusIn}</b></span>
       </div>
 
       {movers.length > 0 && (

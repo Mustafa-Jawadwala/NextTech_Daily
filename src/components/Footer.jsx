@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import Icon from "./Icon";
 import BrandMark from "./BrandMark";
 
 export default function Footer() {
@@ -13,18 +12,13 @@ export default function Footer() {
               Next<span>Tech</span> Daily
             </Link>
             <p>Global news, distilled by AI — summarized, simplified, and explained in seconds.</p>
-            <div className="footer__socials">
-              <a href="#" className="btn-icon" aria-label="Twitter"><Icon name="twitter" /></a>
-              <a href="#" className="btn-icon" aria-label="Github"><Icon name="github" /></a>
-              <a href="#" className="btn-icon" aria-label="Linkedin"><Icon name="linkedin" /></a>
-            </div>
           </div>
 
           <div className="footer__col">
             <h4>Product</h4>
             <ul>
               <li><a href="#features">Features</a></li>
-              <li><a href="#how-it-works">How it works</a></li>
+              <li><Link to="/#how-it-works">How it works</Link></li>
               <li><Link to="/dashboard">Dashboard</Link></li>
               <li><Link to="/ai-assistant">AI Assistant</Link></li>
             </ul>
@@ -33,18 +27,25 @@ export default function Footer() {
           <div className="footer__col">
             <h4>Explore</h4>
             <ul>
-              <li><Link to="/news">Global News</Link></li>
+              <li><Link to="/news">Tech & AI News</Link></li>
               <li><Link to="/categories">Categories</Link></li>
-              <li><Link to="/countries">Countries</Link></li>
               <li><Link to="/digest">Daily Digest</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer__col">
+            <h4>Company</h4>
+            <ul>
+              <li><Link to="/about">About</Link></li>
+              <li><Link to="/contact">Contact</Link></li>
             </ul>
           </div>
 
           <div className="footer__col">
             <h4>Account</h4>
             <ul>
-              <li><a href="#">Log in</a></li>
-              <li><a href="#">Create account</a></li>
+              <li><Link to="/login">Log in</Link></li>
+              <li><Link to="/signup">Create account</Link></li>
               <li><Link to="/settings">Settings</Link></li>
             </ul>
           </div>
@@ -52,10 +53,6 @@ export default function Footer() {
 
         <div className="footer__bottom">
           <span>© 2026 NextTech Daily. All rights reserved.</span>
-          <div className="footer__bottom-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-          </div>
         </div>
       </div>
     </footer>

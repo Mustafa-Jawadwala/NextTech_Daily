@@ -7,71 +7,38 @@ import TrustBadge from "../components/TrustBadge";
 import { NewsData, SENTIMENT_ICON } from "../data/newsData";
 import { timeAgo, shareArticle } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
+import { useAuth } from "../context/AuthContext";
 import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 import { useArticle } from "../hooks/useArticle";
+import { useRelatedCandidates } from "../hooks/useRelatedCandidates";
+import { mergeById } from "../lib/relatedStories";
+import { buildOriginalArticle } from "../lib/articleBody";
 
 const ASK_AI_CHIPS = ["Why does this matter?", "What happens next?", "Who is affected by this?"];
 
-/**
- * Builds the readable article body from the article's REAL stored fields
- * (provider content + description), never invented text. Many providers
- * return a fuller `content` blob plus a shorter `description` that is
- * usually a prefix of it, so we start from content, add the description
- * only when it contributes something not already covered, and fall back
- * to the AI summary only if there is genuinely no source text at all.
- *
- * Truncation markers some providers append to free-tier content (e.g.
- * "… [+1234 chars]") are stripped — that's display cleanup of real text,
- * not fabrication. Nothing here pads or synthesizes content to hit a
- * length target: a sparse article stays honestly short.
- */
-function buildArticleBody(article) {
-  const seen = new Set();
-  const paragraphs = [];
-
-  const add = (raw) => {
-    if (!raw || typeof raw !== "string") return;
-    const cleaned = raw
-      .replace(/\s*[…\.]*\s*\[\+?\d[\d,]*\s*chars?\]\s*$/i, "") // "[+1234 chars]" tail
-      .trim();
-    if (!cleaned) return;
-    cleaned
-      .split(/\n{2,}|\r\n{2,}/) // preserve real paragraph breaks
-      .map((p) => p.replace(/\s+/g, " ").trim())
-      .filter(Boolean)
-      .forEach((p) => {
-        const key = p.toLowerCase().slice(0, 80);
-        if (seen.has(key)) return;
-        seen.add(key);
-        paragraphs.push(p);
-      });
-  };
-
-  add(article.content);
-
-  // Add the description only if the content doesn't already open with it
-  // (providers commonly repeat the description as content's first sentence).
-  const desc = (article.description || "").trim();
-  if (desc) {
-    const head = desc.toLowerCase().slice(0, 60);
-    const alreadyCovered = (article.content || "").toLowerCase().includes(head);
-    if (!alreadyCovered) add(desc);
-  }
-
-  // Last resort so the page is never empty — the real AI summary.
-  if (paragraphs.length === 0) add(article.aiSummary);
-
-  return paragraphs;
-}
+// The three grounded briefing blocks that follow "The gist". Each reads a
+// single enrichment field produced by the existing AI pipeline (see
+// server/services/enrichArticle.js). When a field is null — the model had
+// nothing honest to say, or the article predates enrichment — the block
+// renders an explicit unavailable state instead of fabricated filler.
+const BRIEFING_BLOCKS = [
+  { key: "why", label: "Why it matters", field: "whyItMatters" },
+  { key: "connected", label: "What's connected", field: "whatsConnected" },
+  { key: "impact", label: "Market & technology impact", field: "marketImpact" },
+];
 
 export default function NewsDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const { article, isLoading, notFound, error } = useArticle(id);
   const { articles } = useNewsFeed();
-  const { has } = useBookmarks();
+  // Same-category pool from the existing paged API (see hook) — the 50-item
+  // feed alone often lacks same-topic peers for older / thin-category stories.
+  const categoryPool = useRelatedCandidates(article?.category);
+  const { has, toggle } = useBookmarks();
+  const { user } = useAuth();
   const { openAccountPrompt } = useAccountPrompt();
   const { showToast } = useToast();
 
@@ -133,8 +100,9 @@ export default function NewsDetails() {
 
   const isBookmarked = has(article.id);
   const sourceInitial = article.source.charAt(0);
-  const body = buildArticleBody(article);
-  const related = NewsData.related(article, articles);
+  const original = buildOriginalArticle(article);
+  const body = original.paragraphs;
+  const related = NewsData.related(article, mergeById(articles, categoryPool));
   const readMins = Math.max(2, Math.round((body.join(" ").split(" ").length || 1) / 200));
 
   const askQuestion = async (q) => {
@@ -161,10 +129,16 @@ export default function NewsDetails() {
     }
   };
 
-  // Account-required action — opens the account prompt while unauthenticated.
-  // The article stays fully readable; nothing is saved and no redirect occurs.
+  // Account-required action. Signed in -> persist the toggle to the user's
+  // Supabase bookmarks. Logged out -> open the account prompt; the article
+  // stays fully readable, nothing is saved and no redirect occurs.
   const handleBookmark = () => {
-    openAccountPrompt();
+    if (!user) {
+      openAccountPrompt();
+      return;
+    }
+    showToast(isBookmarked ? "Removed from saved" : "Saved to your library", "success");
+    toggle(article.id);
   };
 
   const handleShare = () => shareArticle(article, showToast);
@@ -219,20 +193,49 @@ export default function NewsDetails() {
           <img src={article.cover} alt={article.title} />
         </div>
 
-        <div className="ai-toggle-panel glass-panel">
-          <div className="ai-toggle-panel__head">
-            <span className="ai-label"><Icon name="sparkles" /> AI-generated</span>
-            <div className="ai-toggle-group">
-              <button className={aiMode === "summary" ? "is-active" : ""} onClick={() => setAiMode("summary")}>
-                AI Summary
-              </button>
-              <button className={aiMode === "simple" ? "is-active" : ""} onClick={() => setAiMode("simple")}>
-                Explain Like I'm 15
-              </button>
-            </div>
+        {/* ---- AI briefing: THE GIST → WHY IT MATTERS → WHAT'S CONNECTED →
+            MARKET & TECHNOLOGY IMPACT. Every block is grounded in this
+            article's own enrichment fields; a field the model couldn't
+            answer honestly is null and renders an explicit unavailable
+            state rather than fabricated filler. ---- */}
+        <section className="article-briefing" aria-label="AI briefing">
+          <div className="article-briefing__head">
+            <span className="ai-label"><Icon name="sparkles" /> AI briefing</span>
+            <span className="article-briefing__disclaimer">Generated from this article — always read the original for the full story.</span>
           </div>
-          <p className="ai-toggle-panel__text">{aiMode === "simple" ? article.aiSimple : article.aiSummary}</p>
-        </div>
+
+          <div className="ai-toggle-panel glass-panel">
+            <div className="ai-toggle-panel__head">
+              <span className="briefing-block__label">The gist</span>
+              <div className="ai-toggle-group">
+                <button className={aiMode === "summary" ? "is-active" : ""} onClick={() => setAiMode("summary")}>
+                  AI Summary
+                </button>
+                <button className={aiMode === "simple" ? "is-active" : ""} onClick={() => setAiMode("simple")}>
+                  Explain Like I'm 15
+                </button>
+              </div>
+            </div>
+            <p className="ai-toggle-panel__text">{aiMode === "simple" ? article.aiSimple : article.aiSummary}</p>
+          </div>
+
+          <div className="briefing-grid">
+            {BRIEFING_BLOCKS.map(({ key, label, field }) => {
+              const text = article[field];
+              return (
+                <div className="briefing-block glass-panel" key={key}>
+                  <span className="briefing-block__label">{label}</span>
+                  {text ? (
+                    <p className="briefing-block__text">{text}</p>
+                  ) : (
+                    <p className="briefing-block__text briefing-block__text--empty">
+                      Not available for this story.
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
 
         {article.trust && (
           <div className="factcheck-panel glass-panel">
@@ -264,19 +267,6 @@ export default function NewsDetails() {
             )}
           </div>
         )}
-
-        <div className="article-body">
-          {body.map((p, i) => <p key={i}>{p}</p>)}
-        </div>
-
-        <div className="article-source-link glass-panel">
-          <p>Reported by <strong>{article.source}</strong>. NextTech Daily summarizes and simplifies — always available to read in full from the original publisher.</p>
-          {article.url ? (
-            <a href={article.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
-              Read original <Icon name="external-link" />
-            </a>
-          ) : null}
-        </div>
 
         <div className="ask-ai-inline glass-panel">
           <div className="ask-ai-inline__head">
@@ -322,6 +312,41 @@ export default function NewsDetails() {
             <button type="submit" className="btn btn-primary" disabled={isAsking}><Icon name="send" /></button>
           </form>
         </div>
+        </section>
+
+        {/* ---- ORIGINAL ARTICLE: publisher content only, clearly separate from
+            the AI briefing above. Never filled with AI text. ---- */}
+        <section className="article-original" aria-label="Original article">
+          <div className="article-original__head">
+            <span className="article-original__label">The full story</span>
+            <span className="article-original__by">Original reporting by {article.source}</span>
+          </div>
+
+          {body.length > 0 ? (
+            <div className="article-body">
+              {body.map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+          ) : (
+            <p className="article-original__notice">
+              The full text of this story isn't available through our news provider.
+            </p>
+          )}
+
+          {original.status !== "full" && body.length > 0 && (
+            <p className="article-original__notice">
+              Our news provider only supplied an excerpt of this story, not the full article.
+            </p>
+          )}
+
+          <div className="article-source-link glass-panel">
+            <p>Reported by <strong>{article.source}</strong>. NextTech Daily summarizes and simplifies — always available to read in full from the original publisher.</p>
+            {article.url ? (
+              <a href={article.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
+                Read original <Icon name="external-link" />
+              </a>
+            ) : null}
+          </div>
+        </section>
 
         {related.length > 0 && (
           <div className="related-section">

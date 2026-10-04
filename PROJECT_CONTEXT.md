@@ -17,7 +17,7 @@ re-deriving the architecture from scratch.
 - **Verification:** Google Fact Check Tools API (cross-checks headlines against published fact-checks; optional, degrades gracefully).
 - **News provider (current, dev):** NewsData.io, behind a provider abstraction.
 - **News provider (future, not implemented):** GNews.
-- **Stock ticker:** Finnhub, called directly from the browser (`VITE_FINNHUB_API_KEY`) — unrelated to the news pipeline, unrelated to this session's work.
+- **Indian market data:** NSE via the `indian-market-service` FastAPI sidecar, called server-side only (backend Finnhub as a secondary source). The old browser-side Finnhub stock ticker and its `VITE_FINNHUB_API_KEY` were removed as dead code — no market API key is exposed to the frontend.
 
 ---
 
@@ -307,7 +307,7 @@ This was caught through real, working, rendered verification — not jsdom (whic
 | `GEMINI_API_KEY` | Optional (degrades to raw description) | AI enrichment |
 | `GOOGLE_FACTCHECK_API_KEY` | Optional (degrades to AI-only trust score) | Fact-check cross-reference |
 
-Frontend (`.env.example` at project root): `VITE_FINNHUB_API_KEY` — stock ticker, unrelated to news.
+Frontend (`.env.example` at project root): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (auth + saved articles), and optional `VITE_CONTACT_EMAIL`. No market/news API key is exposed to the frontend — the removed browser stock ticker's `VITE_FINNHUB_API_KEY` is gone.
 
 `.env` is git-ignored at the root (`.gitignore` line 2: `.env`, no leading slash → covers `server/.env` too). Verified.
 
@@ -369,7 +369,7 @@ src/
   hooks/useNewsFeed.js         — frontend data fetching, list (/api/news), uses lib/mapApiArticle
   hooks/useArticle.js          — single-article fetch (/api/news/:id), uses lib/mapApiArticle (Phase 5)
   lib/mapApiArticle.js         — shared backend-item -> frontend-article mapper + fallback-image pool (Phase 5)
-  pages/Dashboard.jsx           — homepage; renders StockTicker, rail (desktop), MobileFeaturePanel (mobile/tablet)
+  pages/Dashboard.jsx           — homepage; paginated news feed (usePaginatedNews), rail (desktop), MobileFeaturePanel (mobile/tablet)
   pages/NewsDetails.jsx        — article detail page (real "Read original" links, reliable by-id lookup)
   data/mockData.js             — still used by Landing.jsx preview + newsData.js fallback only
 

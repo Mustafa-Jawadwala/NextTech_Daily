@@ -24,11 +24,22 @@ import { useLocation } from "react-router-dom";
  * avoids.
  */
 export default function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    // Hash links (e.g. "/#how-it-works" from About/Contact) land on the
+    // target section once the page has rendered; otherwise reset to top.
+    if (hash) {
+      const id = decodeURIComponent(hash.slice(1));
+      const t = setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView();
+        else window.scrollTo(0, 0);
+      }, 0);
+      return () => clearTimeout(t);
+    }
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return null;
 }

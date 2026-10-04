@@ -74,8 +74,23 @@
     padding-bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Default spot: centred over the Profile tab (the 5th of 5 equal tabs, so its
+     centre is 90% across) and lifted clear of the bar. The button is draggable
+     on mobile (ChatWidget); touch-action:none stops a drag from scrolling the
+     page — it applies to the button only, so scrolling elsewhere is untouched. */
   .chat-fab {
+    right: auto;
+    left: calc(90% - 29px);
     bottom: calc(var(--space-4) + var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .chat-fab.is-dragging {
+    cursor: grabbing;
+    transform: scale(1.06);
   }
 
   .chat-panel {

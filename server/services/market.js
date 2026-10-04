@@ -47,7 +47,6 @@ const marketCache = require("./marketCache");
 const OVERVIEW_TTL = 60;
 const TECH_WATCH_TTL = 60;
 const SIGNALS_TTL = 120;
-const AI_WATCH_TTL = 60;
 const NEWS_TTL = 90;
 const WHY_MOVING_TTL = 90;
 
@@ -57,13 +56,14 @@ const WHY_MOVING_TTL = 90;
 // canonical registry.
 const INDIAN_INDICES = ["NIFTY 50", "NIFTY BANK", "NIFTY IT"];
 const INDIAN_TECH_SYMBOLS = ["TCS", "INFY", "HCLTECH", "WIPRO", "TECHM"];
-const GLOBAL_TECH_SYMBOLS = ["AAPL", "MSFT", "GOOGL", "AMZN", "AMD"];
+// World (US-listed) technology stocks surfaced in the dedicated "World Tech
+// Stocks" section. A deliberately small, curated set of major global tech
+// names — not a user-facing watchlist. Every symbol is a valid Finnhub /quote
+// ticker. GLOBAL_AI_SYMBOLS is a SUBSET of this list on purpose: the AI-watch
+// brief is derived in-memory from the same quotes, so we never issue a second
+// Finnhub request for an overlapping symbol (see getMarketData).
+const GLOBAL_TECH_SYMBOLS = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO", "AMD", "ORCL"];
 const GLOBAL_AI_SYMBOLS = ["NVDA", "MSFT", "GOOGL", "AMD"];
-// ETF proxies, not raw indices — see architecture report §9: a dedicated
-// Finnhub index endpoint's availability on this account's plan is
-// unverified, and Sensex/BSE is out of scope entirely (the integrated
-// indian-market-mcp source doesn't implement BSE — see audit report).
-const GLOBAL_INDEX_PROXIES = ["SPY", "QQQ"];
 
 const SYMBOL_NAMES = {
   TCS: "Tata Consultancy",
@@ -77,6 +77,10 @@ const SYMBOL_NAMES = {
   AMZN: "Amazon",
   AMD: "AMD",
   NVDA: "NVIDIA",
+  META: "Meta",
+  TSLA: "Tesla",
+  AVGO: "Broadcom",
+  ORCL: "Oracle",
 };
 
 const MOVER_THRESHOLD_PERCENT = 2; // |changePercent| at/above this counts as a "mover"
@@ -138,15 +142,6 @@ async function fetchIndianOverview() {
     .map((r) => ({ market: "IN", symbol: r.value.index, last: toNumber(r.value.last), change: toNumber(r.value.change), changePercent: toNumber(r.value.changePercent) }))
     .filter((m) => m.last !== null || m.changePercent !== null);
   if (ok.length === 0) throw new Error("all Indian indices unavailable");
-  return ok;
-}
-
-async function fetchGlobalOverview() {
-  const quotes = await finnhub.getQuotes(GLOBAL_INDEX_PROXIES);
-  const ok = quotes
-    .map((q) => ({ market: "US", symbol: q.symbol, last: toNumber(q.price), changePercent: toNumber(q.changePercent) }))
-    .filter((m) => m.last !== null || m.changePercent !== null);
-  if (ok.length === 0) throw new Error("all global index proxies unavailable");
   return ok;
 }
 
@@ -505,6 +500,28 @@ function buildGlobalMarketNews(articles, indianItems = []) {
  * and the wording below reflects that: "related" / "possible drivers",
  * never "caused by" / "because of".
  */
+/**
+ * Correlation only, never causation. A mover is anything at/above
+ * MOVER_THRESHOLD_PERCENT; a "match" is a verified article published
+ * within CORRELATION_WINDOW_HOURS whose text mentions the symbol or its
+ * known company name. There is no per-mover movement timestamp
+ * available from either provider (a quote is "now vs previous close",
+ * not a timestamped tick), so recency-of-article is used as the
+ * time-window proxy — an approximation, not an exact timestamp match,
+ * and the wording below reflects that: "related" / "possible drivers",
+ * never "caused by" / "because of".
+ *
+ * MATCHED-ONLY: a mover is included ONLY when at least one recent verified
+ * article actually mentions it. Movers with no supporting coverage are
+ * dropped entirely rather than shown with a hollow "no coverage found yet"
+ * note — the section never invents or implies a reason it cannot back with
+ * a real article. When nothing matches, the result is honestly empty.
+ * Each surviving mover carries both `relatedArticleIds` (unchanged, for
+ * compatibility) and `relatedArticles` (additive: the headline/source/date
+ * the frontend links to). A symbol that appears in several mover sources
+ * (tech watch + signals + overview) is deduped to its single largest-
+ * magnitude move so it is explained once, not repeated.
+ */
 function buildWhyIsItMoving(movers, articles) {
   const now = Date.now();
   const windowMs = CORRELATION_WINDOW_HOURS * 60 * 60 * 1000;
@@ -513,8 +530,18 @@ function buildWhyIsItMoving(movers, articles) {
     return Number.isFinite(t) && now - t <= windowMs;
   });
 
-  return movers
-    .filter((m) => isValidMover(m) && Math.abs(toNumber(m.changePercent)) >= MOVER_THRESHOLD_PERCENT)
+  // Dedupe movers by symbol, keeping the single largest-magnitude move so a
+  // symbol surfaced by multiple sources is explained once.
+  const bySymbol = new Map();
+  for (const m of movers) {
+    if (!isValidMover(m) || Math.abs(toNumber(m.changePercent)) < MOVER_THRESHOLD_PERCENT) continue;
+    const prev = bySymbol.get(m.symbol);
+    if (!prev || Math.abs(toNumber(m.changePercent)) > Math.abs(toNumber(prev.changePercent))) {
+      bySymbol.set(m.symbol, m);
+    }
+  }
+
+  return Array.from(bySymbol.values())
     .map((mover) => {
       const names = [mover.symbol, SYMBOL_NAMES[mover.symbol]].filter(Boolean).map((s) => s.toLowerCase());
       const matches = recentArticles
@@ -524,49 +551,54 @@ function buildWhyIsItMoving(movers, articles) {
         })
         .slice(0, 3);
 
+      if (matches.length === 0) return null;
+
       return {
         market: mover.market,
         symbol: mover.symbol,
         changePercent: toNumber(mover.changePercent),
-        note:
-          matches.length > 0
-            ? "Related verified news found — not confirmed as the cause of this move."
-            : "Possible drivers: no matching verified coverage found yet.",
+        note: "Related verified news found — not confirmed as the cause of this move.",
         relatedArticleIds: matches.map((a) => a.id),
+        relatedArticles: matches.map((a) => ({
+          articleId: a.id,
+          title: a.title,
+          source: a.source?.name || "Unknown Source",
+          publishedAt: a.publishedAt,
+        })),
       };
-    });
+    })
+    .filter(Boolean);
 }
 
 // ---- Orchestration --------------------------------------------------
 
 async function getMarketData() {
-  const globalSymbols = Array.from(new Set([...GLOBAL_TECH_SYMBOLS, ...GLOBAL_AI_SYMBOLS]));
-
-  // PERF: every independent section is fetched in ONE parallel wave. AI Watch
-  // used to be awaited separately AFTER this wave, adding a second sequential
-  // Finnhub round-trip (~1.5s) to the cold-cache critical path for no reason —
-  // it depends on nothing here. Folding it into the same Promise.all removes
-  // that serialization. Only whyIsItMoving stays sequential (below) because it
-  // genuinely consumes the movers + news produced by this wave, and it is an
-  // in-memory computation (no upstream call), so it costs milliseconds.
-  const [marketStatus, overviewIn, overviewUs, techWatchIn, techWatchUs, signals, newsSection, aiWatchSection] = await Promise.all([
+  // PERF / Finnhub efficiency: all global tech quotes are fetched EXACTLY ONCE,
+  // via the techwatch:us section. The AI-watch brief is derived in-memory from
+  // those same quotes (GLOBAL_AI_SYMBOLS ⊆ GLOBAL_TECH_SYMBOLS), so there is no
+  // second Finnhub round-trip and no symbol is ever requested twice. The old
+  // overview:us (SPY/QQQ ETF proxies) and its separate aiwatch:us fetch were
+  // removed: nothing on the Market page or MarketPulse consumed index proxies,
+  // and the duplicate aiwatch fetch overlapped techwatch symbols for no gain.
+  //
+  // Every independent section is fetched in ONE parallel wave. Only
+  // whyIsItMoving stays sequential (below) because it genuinely consumes the
+  // movers + news produced by this wave, and it is an in-memory computation
+  // (no upstream call), so it costs milliseconds.
+  const [marketStatus, overviewIn, techWatchIn, techWatchUs, signals, newsSection] = await Promise.all([
     buildMarketStatus(),
     section("market:overview:in", OVERVIEW_TTL, "mcp", fetchIndianOverview, []),
-    section("market:overview:us", OVERVIEW_TTL, "finnhub-account-2", fetchGlobalOverview, []),
     section("market:techwatch:in", TECH_WATCH_TTL, "mcp", fetchIndianTechWatch, []),
     section("market:techwatch:us", TECH_WATCH_TTL, "finnhub-account-2", () => fetchGlobalQuotes(GLOBAL_TECH_SYMBOLS), []),
     section("market:signals:in", SIGNALS_TTL, "mcp", fetchSignals, { topGainers: [], topLosers: [], sectorPerformance: [] }),
     section("market:news", NEWS_TTL, "mongodb", getVerifiedArticles, []),
-    section(
-      "market:aiwatch:us",
-      AI_WATCH_TTL,
-      "finnhub-account-2",
-      () => fetchGlobalQuotes(globalSymbols).then((all) => all.filter((q) => GLOBAL_AI_SYMBOLS.includes(q.symbol))),
-      []
-    ),
   ]);
 
-  const aiMovers = [...aiWatchSection.data].sort((a, b) => Math.abs(toNumber(b.changePercent) ?? 0) - Math.abs(toNumber(a.changePercent) ?? 0));
+  // AI Watch is derived from the already-fetched world-tech quotes — no extra
+  // Finnhub call. It inherits the techwatch:us envelope so its updated/stale/
+  // unavailable status (which MarketPulse checks) reflects the real quote fetch.
+  const aiData = techWatchUs.data.filter((q) => GLOBAL_AI_SYMBOLS.includes(q.symbol));
+  const aiMovers = [...aiData].sort((a, b) => Math.abs(toNumber(b.changePercent) ?? 0) - Math.abs(toNumber(a.changePercent) ?? 0));
   const topAiMover = aiMovers[0];
   // Deterministic, template-based sentence — NOT Gemini-generated (see
   // module docstring / audit report Part 12). Never labeled as "AI-
@@ -588,7 +620,6 @@ async function getMarketData() {
     ...signals.data.topGainers,
     ...signals.data.topLosers,
     ...overviewIn.data,
-    ...overviewUs.data,
   ];
 
   const whyIsItMoving = await section(
@@ -599,26 +630,23 @@ async function getMarketData() {
     []
   );
 
-  // Two honest, non-overlapping news selections (see the selection helpers
-  // above). Indian first; global excludes anything already chosen as Indian.
+  // Indian market-news selection (honest, gated — empty when nothing qualifies).
   const indianNews = buildIndianMarketNews(newsSection.data);
-  const globalNews = buildGlobalMarketNews(newsSection.data, indianNews);
 
   return {
     generatedAt: new Date().toISOString(),
     marketStatus,
-    overview: { indices: { in: overviewIn, us: overviewUs } },
+    overview: { indices: { in: overviewIn } },
     techWatch,
-    aiWatch: { ...aiWatchSection, data: { brief: aiBrief, movers: aiMovers } },
+    aiWatch: { ...techWatchUs, data: { brief: aiBrief, movers: aiMovers } },
     signals,
     whyIsItMoving,
-    // Dedicated Indian and Global technology/market news surfaces. Both carry
-    // the section envelope (status/mode/updatedAt) from the shared news fetch,
-    // so the frontend keeps its updated/stale/unavailable handling.
+    // Dedicated Indian market-news surface; carries the section envelope
+    // (status/mode/updatedAt) from the shared news fetch so the frontend keeps
+    // its updated/stale/unavailable handling.
     indianMarketNews: { ...newsSection, data: indianNews },
-    globalMarketNews: { ...newsSection, data: globalNews },
-    // Kept for backward compatibility with earlier callers/tests; not consumed
-    // by the redesigned Market page.
+    // Kept for backward compatibility with earlier callers/tests; consumed by
+    // the dashboard MarketPulse rail.
     marketMovingNews: { ...newsSection, data: buildRelatedMarketCoverage(newsSection.data) },
   };
 }

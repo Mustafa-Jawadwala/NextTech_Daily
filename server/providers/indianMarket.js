@@ -18,18 +18,52 @@ const axios = require("axios");
  * frontend unmodified.
  */
 
-const BASE_URL = process.env.INDIAN_MARKET_SERVICE_URL || "http://localhost:8001";
+// Base URL of the deployed Indian Market sidecar. There is intentionally NO
+// implicit fallback: a missing INDIAN_MARKET_SERVICE_URL used to silently
+// default to http://localhost:8001, which in production (where no local Python
+// process exists) meant every Indian section quietly failed against a dead
+// localhost address instead of surfacing a visible configuration problem. Now
+// the variable is REQUIRED: when it is unset, requests fail fast with a clear,
+// sanitized "not configured" error (so market.js degrades the Indian sections
+// visibly), and a one-time startup warning is logged. Local development opts in
+// explicitly by setting INDIAN_MARKET_SERVICE_URL=http://localhost:8001 itself.
+const BASE_URL = process.env.INDIAN_MARKET_SERVICE_URL;
 const TIMEOUT_MS = 8000;
 
-const client = axios.create({ baseURL: BASE_URL, timeout: TIMEOUT_MS });
+if (!BASE_URL) {
+  // One-time, secret-free startup warning. Names the missing variable only —
+  // never any token or URL.
+  console.warn(
+    "[NextTech Daily] INDIAN_MARKET_SERVICE_URL is not set — Indian market sections will be unavailable until it is configured."
+  );
+}
+
+// Shared service-to-service secret for the deployed sidecar. Attach the
+// X-Service-Token header ONLY when the token is actually configured in the
+// Node environment — an empty/absent token means local dev, where the
+// sidecar's gate is dormant and no header should be sent (sending an empty
+// one would be rejected once the sidecar has a token configured). The token
+// is never logged or exposed to the frontend (no VITE_ variable).
+const SERVICE_TOKEN = process.env.INDIAN_MARKET_SERVICE_TOKEN;
+
+const client = axios.create({
+  baseURL: BASE_URL,
+  timeout: TIMEOUT_MS,
+  headers: SERVICE_TOKEN ? { "X-Service-Token": SERVICE_TOKEN } : {},
+});
 
 /**
- * Wraps one call to the sidecar. Normalizes every failure mode (network
- * error, timeout, non-2xx response) into one short Error message that
- * names the operation but never leaks the sidecar's raw response body,
- * URL, or a Python traceback.
+ * Wraps one call to the sidecar. Normalizes every failure mode (missing
+ * configuration, network error, timeout, non-2xx response) into one short
+ * Error message that names the operation but never leaks the sidecar's raw
+ * response body, URL, or a Python traceback.
  */
 async function request(label, config) {
+  // Fail fast and clearly when the service URL was never configured, rather
+  // than letting axios attempt a request against an undefined/relative base.
+  if (!BASE_URL) {
+    throw new Error(`Indian market service: ${label} unavailable (INDIAN_MARKET_SERVICE_URL not configured)`);
+  }
   try {
     const res = await client.request(config);
     // axios's default JSON transform does NOT throw on invalid JSON —

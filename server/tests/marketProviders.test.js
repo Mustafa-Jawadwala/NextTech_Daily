@@ -101,6 +101,26 @@ async function testIndianProviderBehaviors() {
     else { failed++; console.error("  FAIL: unavailable handling", err.message); }
   }
 
+  // -- H: INDIAN_MARKET_SERVICE_URL not configured -> clear, sanitized config
+  // failure (NO silent fallback to localhost:8001, NO token leak). This is the
+  // hardening: a missing service URL must fail visibly, never quietly target a
+  // dead localhost address. --
+  delete process.env.INDIAN_MARKET_SERVICE_URL;
+  process.env.INDIAN_MARKET_SERVICE_TOKEN = "super-secret-token-should-never-appear";
+  provider = freshRequire("../providers/indianMarket");
+  try {
+    await provider.getQuote("TCS");
+    failed++; console.error("  FAIL: expected a 'not configured' error when INDIAN_MARKET_SERVICE_URL is unset");
+  } catch (err) {
+    const clear = /not configured/i.test(err.message);
+    const noLocalhostFallback = !/localhost|8001/i.test(err.message);
+    const noTokenLeak = !/super-secret-token-should-never-appear/.test(err.message);
+    if (clear && noLocalhostFallback && noTokenLeak) {
+      passed++; console.log(`  PASS: missing INDIAN_MARKET_SERVICE_URL fails fast with a clear, sanitized error ("${err.message}") — no silent localhost:8001 fallback, no token leak`);
+    } else { failed++; console.error("  FAIL: config-failure handling", { clear, noLocalhostFallback, noTokenLeak, message: err.message }); }
+  }
+  delete process.env.INDIAN_MARKET_SERVICE_TOKEN;
+
   return { passed, failed };
 }
 
@@ -221,10 +241,17 @@ async function testFinnhubIsolation() {
   if (!/process\.env\.VITE_FINNHUB_API_KEY/.test(finnhubSrc)) { passed++; console.log("  PASS: server/providers/finnhub.js never reads VITE_FINNHUB_API_KEY (Market Pulse's key) — only references it in an explanatory comment"); }
   else { failed++; console.error("  FAIL: finnhub.js actually reads the client-side ticker's key"); }
 
-  const stockTickerUntouched = fs.readFileSync(path.resolve(__dirname, "../../src/hooks/useStockTicker.js"), "utf8");
-  if (/VITE_FINNHUB_API_KEY/.test(stockTickerUntouched) && !/FINNHUB_API_KEY_2/.test(stockTickerUntouched)) {
-    passed++; console.log("  PASS: src/hooks/useStockTicker.js (Market Pulse) still uses only VITE_FINNHUB_API_KEY — untouched");
-  } else { failed++; console.error("  FAIL: useStockTicker.js appears modified"); }
+  // The client-side Finnhub stock ticker (src/hooks/useStockTicker.js +
+  // src/components/StockTicker.jsx) was dead code — never imported or
+  // rendered anywhere in src/ — so it was removed along with its unused
+  // VITE_FINNHUB_API_KEY frontend env var. This asserts the removal stuck:
+  // no dead file lingering that could re-leak an API key into the browser
+  // bundle. The backend finnhub.js isolation check above still stands.
+  const deadTickerHook = path.resolve(__dirname, "../../src/hooks/useStockTicker.js");
+  const deadTickerComponent = path.resolve(__dirname, "../../src/components/StockTicker.jsx");
+  if (!fs.existsSync(deadTickerHook) && !fs.existsSync(deadTickerComponent)) {
+    passed++; console.log("  PASS: dead client-side Finnhub ticker (useStockTicker.js + StockTicker.jsx) removed — no VITE_FINNHUB_API_KEY in the frontend");
+  } else { failed++; console.error("  FAIL: a dead client-side stock ticker file still exists (should have been removed with VITE_FINNHUB_API_KEY)"); }
 
   return { passed, failed };
 }

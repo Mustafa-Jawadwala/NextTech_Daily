@@ -15,6 +15,7 @@
 
 .assistant-thread {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -72,4 +73,90 @@
 
 .assistant-input-bar button {
   flex-shrink: 0;
+}
+
+/* ---- Assistant message (markdown) ---- */
+.assistant-md > :first-child { margin-top: 0; }
+.assistant-md > :last-child { margin-bottom: 0; }
+.assistant-md p { margin: 0 0 var(--space-3); }
+.assistant-md h2,
+.assistant-md h3,
+.assistant-md h4 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.assistant-md ul,
+.assistant-md ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+.assistant-md li { margin-bottom: var(--space-1); }
+.assistant-md strong { color: var(--text-primary); }
+.assistant-md code {
+  font-size: 0.9em;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken, var(--border));
+}
+.assistant-md a { color: var(--color-gold-500); text-decoration: underline; overflow-wrap: anywhere; }
+.assistant-md__table { overflow-x: auto; margin: 0 0 var(--space-3); max-width: 100%; }
+.assistant-md table { border-collapse: collapse; font-size: var(--fs-sm); min-width: 100%; }
+.assistant-md th,
+.assistant-md td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.assistant-md th { background: var(--bg-sunken, var(--surface)); color: var(--text-primary); }
+
+/* Sources shown under an answer (only when the reply carries relevant ones) */
+.chat-bubble__sources {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.chat-bubble__sources .sources-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+.chat-bubble__sources .sources-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.chat-bubble__sources .source-link {
+  color: var(--color-gold-500);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Mobile: fit the page between the fixed navbar and the bottom tab bar ----
+   Root cause of the input sitting below the fold: the page was sized as
+   `100vh - navbar`, but (a) 100vh on a phone is the LARGEST viewport (URL bar
+   collapsed), taller than what is visible, and (b) .app-main ALSO adds the tab
+   bar + safe-area as bottom padding. Total = 100vh + tab bar, so the input bar
+   (the last row) landed under the tab bar / off screen.
+   Now the content height is exactly what is left: the dynamic viewport minus
+   navbar, tab bar and the bottom safe-area, so app-main's own padding
+   (navbar on top, tab bar + safe-area below) adds back up to one screen.
+   The thread is the flex child that shrinks and scrolls, so long conversations
+   still scroll inside it. Desktop (> 900px) is untouched. */
+@media (max-width: 900px) {
+  .assistant-content {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    /* fallback for browsers without dynamic viewport units */
+    height: calc(100vh - var(--navbar-height) - var(--mobile-tabbar-height) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - var(--navbar-height) - var(--mobile-tabbar-height) - env(safe-area-inset-bottom, 0px));
+  }
+
+  /* app-main normally guarantees min-height: 100vh (the large viewport), which
+     would add a blank scrollable strip below this exact-fit page. */
+  .app-main:has(.assistant-content) {
+    min-height: 0;
+  }
+
+  .assistant-input-bar {
+    padding-top: var(--space-3);
+  }
 }

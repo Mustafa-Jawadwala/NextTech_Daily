@@ -20,6 +20,9 @@ function buildPrompt({ title, description, source }) {
   "summary": a neutral 2-sentence AI summary of the article,
   "simpleExplanation": the same story explained in plain language a 15-year-old would understand, 2-3 sentences, no jargon,
   "sentiment": one of "positive", "negative", "neutral" — the overall tone of the news itself (not your opinion),
+  "whyItMatters": 2 short sentences on why this story matters — its significance and stakes — grounded ONLY in the article, or null if the description is too thin to say anything specific without speculating,
+  "whatsConnected": 1-2 sentences naming the broader trend, sector, or ongoing developments this story connects to, grounded in the article, or null if there is no clear connection to state without inventing one,
+  "marketImpact": 1-2 sentences on the concrete market or technology impact (companies, sectors, products, or markets affected), or null if this story has no meaningful market or technology impact,
   "aiFactCheck": {
     "verdict": one of "likely-accurate", "unverified", "disputed", "misleading" — your assessment based only on internal consistency, plausibility, and whether claims are specific/sourced vs vague,
     "score": integer 0-100 — your confidence the article's claims are accurate,
@@ -38,6 +41,21 @@ function stripJsonFences(text) {
     .replace(/^```(json)?/i, "")
     .replace(/```$/, "")
     .trim();
+}
+
+/**
+ * Normalizes an optional structured-briefing field to real prose or a
+ * true null — mirrors the same helper in gemini.js so both providers
+ * apply identical grounding gates. Models often answer "not applicable"
+ * fields with "null"/"N/A"/"none" rather than a JSON null; treat those
+ * as no-answer so the UI shows an honest unavailable state.
+ */
+function cleanBriefingField(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^(null|n\/?a|none|not applicable|unknown)\.?$/i.test(trimmed)) return null;
+  return trimmed;
 }
 
 /**
@@ -75,6 +93,9 @@ async function enrichArticle({ title, description, source }) {
   if (!parsed.aiFactCheck || typeof parsed.aiFactCheck !== "object") {
     parsed.aiFactCheck = { verdict: "unverified", score: 50, reasoning: "NVIDIA did not return a valid fact-check assessment." };
   }
+  parsed.whyItMatters = cleanBriefingField(parsed.whyItMatters);
+  parsed.whatsConnected = cleanBriefingField(parsed.whatsConnected);
+  parsed.marketImpact = cleanBriefingField(parsed.marketImpact);
 
   return parsed;
 }

@@ -4,11 +4,13 @@ import TrustBadge from "./TrustBadge";
 import { NewsData, SENTIMENT_ICON } from "../data/newsData";
 import { timeAgo, shareArticle } from "../lib/utils";
 import { useBookmarks } from "../context/BookmarksContext";
+import { useAuth } from "../context/AuthContext";
 import { useAccountPrompt } from "../context/AccountPromptContext";
 import { useToast } from "../context/ToastContext";
 
 export default function NewsCard({ article, compact = false }) {
-  const { has } = useBookmarks();
+  const { has, toggle } = useBookmarks();
+  const { user } = useAuth();
   const { openAccountPrompt } = useAccountPrompt();
   const { showToast } = useToast();
   const isBookmarked = has(article.id);
@@ -18,11 +20,17 @@ export default function NewsCard({ article, compact = false }) {
   // can't break /news/:id route matching (a raw URL contains "/", "?", "&").
   const detailsPath = `/news/${encodeURIComponent(article.id)}`;
 
-  // Bookmarking is an account-required feature. With no authenticated state
-  // this phase, a bookmark click opens the account prompt rather than saving
-  // — the article stays readable, nothing is persisted, no redirect happens.
+  // Bookmarking is account-required. Signed in -> persist the toggle to the
+  // user's Supabase bookmarks. Logged out -> open the account prompt; the
+  // article stays readable, nothing is persisted, no redirect happens.
   const handleBookmark = () => {
-    openAccountPrompt();
+    if (!user) {
+      openAccountPrompt();
+      return;
+    }
+    // Message reflects the action being taken from the current state.
+    showToast(isBookmarked ? "Removed from saved" : "Saved to your library", "success");
+    toggle(article.id);
   };
 
   const handleShare = (e) => {

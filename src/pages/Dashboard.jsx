@@ -7,8 +7,10 @@ import StoryFeed from "../components/StoryFeed";
 import DiscoveryGrid from "../components/DiscoveryGrid";
 import MarketPulse from "../components/MarketPulse";
 import TopicsInFocus from "../components/TopicsInFocus";
+import Icon from "../components/Icon";
 import { AskAiTeaserCard } from "../components/HomeRailCards";
 import { useNewsFeed } from "../hooks/useNewsFeed";
+import { usePaginatedNews } from "../hooks/usePaginatedNews";
 import { selectFrontPage } from "../lib/utils";
 
 // A single neutral greeting for the docked chat widget. This intentionally
@@ -41,26 +43,43 @@ const TODAY = new Date().toLocaleDateString(undefined, {
 export default function Dashboard() {
   const [searchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState(searchParams.get("category") || "all");
+  // Editorial snapshot: a stable newest-N pool used to choose the lead hero and
+  // the "what else" discovery grid, plus the rail's topics. These sections stay
+  // constant as the reader switches category tabs, so they come from the whole
+  // front page, not the filtered wire.
   const { articles, isLoading, error } = useNewsFeed();
 
+  // The wire ("What's happening now") walks the WHOLE stored dataset one keyset
+  // page at a time and Loads More on demand, re-fetching cleanly when the
+  // category tab changes. Newest-first is guaranteed by the backend cursor.
+  const {
+    articles: pagedArticles,
+    isLoading: wireLoading,
+    isLoadingMore,
+    hasMore,
+    loadMore,
+  } = usePaginatedNews({ category: activeCategory, limit: 24 });
+
   // Deterministic editorial hierarchy (see lib/utils.js selectFrontPage):
-  // lead + wire + discovery are cut from one recency-then-trust ordering with
-  // the lead removed first, so no article shows up in more than one section.
-  const { lead, wire, discovery, ordered } = useMemo(
+  // lead + discovery are cut from the recency-then-trust ordering of the
+  // snapshot; the lead is removed before discovery so they never overlap.
+  const { lead, discovery } = useMemo(
     () => selectFrontPage(articles, { wireCount: WIRE_COUNT, discoveryCount: DISCOVERY_COUNT }),
     [articles]
   );
 
-  // The discovery grid is category-agnostic ("what else"), so its stories are
-  // always excluded from the wire — including when a category tab filters the
-  // wire from the full remainder — to keep the two sections disjoint.
-  const discoveryIds = useMemo(() => new Set(discovery.map((a) => a.id)), [discovery]);
-  const wireArticles = useMemo(() => {
-    if (activeCategory === "all") return wire;
-    return ordered
-      .filter((a) => a.category === activeCategory && !discoveryIds.has(a.id))
-      .slice(0, WIRE_COUNT);
-  }, [wire, ordered, activeCategory, discoveryIds]);
+  // Keep the three sections disjoint: the lead hero and the discovery grid are
+  // excluded from the paginated wire so a story never renders twice.
+  const excludeIds = useMemo(() => {
+    const set = new Set(discovery.map((a) => a.id));
+    if (lead) set.add(lead.id);
+    return set;
+  }, [lead, discovery]);
+
+  const wireArticles = useMemo(
+    () => pagedArticles.filter((a) => !excludeIds.has(a.id)),
+    [pagedArticles, excludeIds]
+  );
 
   const showDiscovery = discovery.length >= 3;
 
@@ -110,13 +129,37 @@ export default function Dashboard() {
               </div>
               <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
 
-              {isLoading && articles.length === 0 ? (
+              {wireLoading && wireArticles.length === 0 ? (
                 <div className="state-loading-inline">
                   <div className="state-loading__bar" />
                   <p>Fetching stories…</p>
                 </div>
               ) : wireArticles.length > 0 ? (
-                <StoryFeed articles={wireArticles} />
+                <>
+                  <StoryFeed articles={wireArticles} />
+                  <div className="load-more">
+                    {hasMore ? (
+                      <button
+                        type="button"
+                        className="btn btn-primary load-more__btn"
+                        onClick={loadMore}
+                        disabled={isLoadingMore}
+                      >
+                        {isLoadingMore ? (
+                          <>
+                            <Icon name="loader" /> Loading…
+                          </>
+                        ) : (
+                          <>
+                            Load more stories <Icon name="arrow-down" />
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <p className="load-more__end">You're all caught up</p>
+                    )}
+                  </div>
+                </>
               ) : (
                 <p className="dashboard-feed__empty">No more stories in this category right now.</p>
               )}

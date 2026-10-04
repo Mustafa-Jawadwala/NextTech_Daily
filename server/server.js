@@ -71,6 +71,57 @@ app.get("/api/news", async (req, res) => {
     const source = typeof req.query.source === "string" ? req.query.source.trim() : "";
     const isSearch = Boolean(q || (category && category !== "all") || source);
 
+    // Cursor (keyset) pagination for the main feed / category tabs. Opt-in: a
+    // request only paginates when it carries ?limit or ?cursor AND is not a
+    // free-text/source search (Explore search keeps its own whole-dataset read).
+    // Callers with no params (useNewsFeed's editorial snapshot) keep the exact
+    // original getRecentArticles behavior below.
+    const wantsPage = (req.query.cursor != null || req.query.limit != null) && !q && !source;
+
+    if (wantsPage) {
+        const limit = Math.min(Math.max(Number(req.query.limit) || 24, 1), 100);
+        const cursor =
+            typeof req.query.cursor === "string" && req.query.cursor ? req.query.cursor : null;
+        const isCategory = Boolean(category && category !== "all");
+
+        let page;
+        try {
+            page = await articleRepository.getArticlesPage({ limit, cursor, category });
+        } catch (err) {
+            console.warn("[NextTech Daily] MongoDB read failed for /api/news (paged):", err.message);
+            return res.json({ results: [], nextCursor: null, hasMore: false });
+        }
+
+        // Bootstrap only when the very first unfiltered page is genuinely empty
+        // (no cursor, no category) — a category miss must not trigger ingestion.
+        if (page.results.length === 0 && !cursor && !isCategory) {
+            if (!isBootstrapping) {
+                isBootstrapping = true;
+                runIngestion()
+                    .catch((error) => {
+                        console.error("[NextTech Daily] Background bootstrap ingestion failed:", error.message);
+                    })
+                    .finally(() => {
+                        isBootstrapping = false;
+                    });
+                console.log("[NextTech Daily] Triggering single-flight bootstrap ingestion...");
+            }
+            return res.json({ results: [], nextCursor: null, hasMore: false });
+        }
+
+        // Per-page dedup (keep newest of any near-duplicates), matching the
+        // default feed. The client also de-dupes across pages by id, and the
+        // cursor is computed from the raw last row, so dropping a dupe here
+        // never skips or repeats an article across the page boundary.
+        let results = page.results;
+        try {
+            results = deduplicateArticles(page.results);
+        } catch (err) {
+            console.error("[NextTech Daily] Paged dedup failed:", err.message);
+        }
+        return res.json({ results, nextCursor: page.nextCursor, hasMore: page.hasMore });
+    }
+
     let storedArticles;
     try {
         storedArticles = isSearch
@@ -116,6 +167,34 @@ app.get("/api/news", async (req, res) => {
 });
 
 /**
+ * BATCH READ by ids: MongoDB -> React. Resolves a set of saved bookmark ids
+ * into full articles in ONE `{ id: { $in } }` query (see
+ * articleRepository.getArticlesByIds) rather than one request per bookmark.
+ *
+ * The client (useBookmarkedArticles) sends { ids: [...] } and re-orders the
+ * response to its saved order, dropping any id with no surviving article — so
+ * a stale bookmark degrades to "not shown" rather than an error. The id set is
+ * bounded server-side to keep the query cost fixed.
+ */
+app.post("/api/news/by-ids", async (req, res) => {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;
+    if (!ids) {
+        return res.status(400).json({ message: "A non-empty `ids` array is required." });
+    }
+    if (ids.length === 0) {
+        return res.json({ results: [] });
+    }
+
+    try {
+        const results = await articleRepository.getArticlesByIds(ids);
+        res.json({ results });
+    } catch (err) {
+        console.warn("[NextTech Daily] MongoDB read failed for /api/news/by-ids:", err.message);
+        res.status(503).json({ message: "Article lookup temporarily unavailable" });
+    }
+});
+
+/**
  * READ single article: MongoDB -> React.
  *
  * Used by the article detail page instead of relying on the article
@@ -131,6 +210,20 @@ app.get("/api/news", async (req, res) => {
  * resource ({ result }) rather than a collection ({ results: [] }), so
  * the frontend can't confuse the two.
  */
+/**
+ * Per-category stored-article totals (same source of truth as the category
+ * feeds: the stored `category` field). Consumed by useCategoryCounts.
+ */
+app.get("/api/categories", async (req, res) => {
+    try {
+        const categories = await articleRepository.countArticlesByCategory();
+        res.json({ categories });
+    } catch (err) {
+        console.warn("[NextTech Daily] MongoDB read failed for /api/categories:", err.message);
+        res.status(503).json({ message: "Category counts temporarily unavailable" });
+    }
+});
+
 app.get("/api/news/:id", async (req, res) => {
     let article;
     try {

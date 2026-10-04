@@ -270,7 +270,7 @@ function testNewsSelection() {
 // ---- buildWhyIsItMoving ----
 
 function testWhyIsItMoving() {
-  console.log("\n=== buildWhyIsItMoving Tests (Part 3 & 7) ===");
+  console.log("\n=== buildWhyIsItMoving Tests (Part 3 & 7: matched-only, article-backed) ===");
   let passed = 0, failed = 0;
   const { buildWhyIsItMoving } = freshMarketModule();
 
@@ -279,14 +279,17 @@ function testWhyIsItMoving() {
 
   const movers = [
     { market: "IN", symbol: "TCS", changePercent: 3.5 },
-    { market: "US", symbol: "NVDA", changePercent: 2.4 },
+    { market: "IN", symbol: "TCS", changePercent: 2.1 }, // duplicate, lower magnitude — must dedupe to the 3.5 entry
+    { market: "US", symbol: "META", changePercent: 4.0 },
+    { market: "US", symbol: "NVDA", changePercent: 2.4 }, // only an OUT-OF-WINDOW article -> no match -> dropped
     { market: "IN", symbol: "INFY", changePercent: 0.5 }, // below threshold
     { market: "IN", symbol: "BADDATA", changePercent: null }, // invalid — must not crash or become a false "0%" entry
     { market: "IN", symbol: null, changePercent: 5 }, // invalid — no symbol
   ];
   const articles = [
-    { id: "n1", title: "Tata Consultancy signs new contract", description: "", content: "", publishedAt: now },
-    { id: "n2", title: "Old NVIDIA story", description: "", content: "", publishedAt: old },
+    { id: "n1", title: "Tata Consultancy signs new contract", description: "", content: "", publishedAt: now, source: { name: "Mint" } },
+    { id: "n2", title: "Old NVIDIA story", description: "", content: "", publishedAt: old, source: { name: "Reuters" } },
+    { id: "n3", title: "Meta reports strong ad revenue", description: "", content: "", publishedAt: now, source: { name: "Bloomberg" } },
   ];
 
   let result;
@@ -298,23 +301,141 @@ function testWhyIsItMoving() {
     return { passed, failed };
   }
 
-  if (result.length === 2 && result.every((r) => r.symbol === "TCS" || r.symbol === "NVDA")) {
-    passed++; console.log("  PASS: below-threshold and invalid movers excluded, only real movers remain");
-  } else { failed++; console.error("  FAIL: mover filtering", result); }
+  // A: only movers with a real in-window matching article survive; B/C: NVDA
+  // (only an out-of-window article) is DROPPED, never shown with a hollow or
+  // fabricated note.
+  const symbols = result.map((r) => r.symbol).sort();
+  if (result.length === 2 && symbols[0] === "META" && symbols[1] === "TCS") {
+    passed++; console.log("  PASS: matched-only — only TCS and META (both article-backed, in-window) survive; NVDA (out-of-window) and below-threshold/invalid movers are dropped");
+  } else { failed++; console.error("  FAIL: matched-only filtering", result); }
 
   const tcsEntry = result.find((r) => r.symbol === "TCS");
-  if (tcsEntry && tcsEntry.relatedArticleIds.includes("n1") && /Related verified news/.test(tcsEntry.note)) {
-    passed++; console.log("  PASS: TCS matched by company name, cautious 'related' wording used");
-  } else { failed++; console.error("  FAIL: TCS correlation", tcsEntry); }
+  const tcsBacked =
+    tcsEntry &&
+    tcsEntry.relatedArticleIds.includes("n1") &&
+    Array.isArray(tcsEntry.relatedArticles) &&
+    tcsEntry.relatedArticles[0] &&
+    tcsEntry.relatedArticles[0].articleId === "n1" &&
+    tcsEntry.relatedArticles[0].title === "Tata Consultancy signs new contract" &&
+    tcsEntry.relatedArticles[0].source === "Mint" &&
+    tcsEntry.relatedArticles[0].publishedAt === now &&
+    /Related verified news/.test(tcsEntry.note);
+  if (tcsBacked) { passed++; console.log("  PASS: TCS matched by company name — carries relatedArticleIds + rich relatedArticles (title/source/publishedAt) and cautious 'related' wording"); }
+  else { failed++; console.error("  FAIL: TCS article-backed entry", tcsEntry); }
 
-  const nvdaEntry = result.find((r) => r.symbol === "NVDA");
-  if (nvdaEntry && nvdaEntry.relatedArticleIds.length === 0 && /Possible drivers/.test(nvdaEntry.note)) {
-    passed++; console.log("  PASS: NVDA has no in-window match — cautious 'no evidence yet' wording, not silence or a false claim");
-  } else { failed++; console.error("  FAIL: NVDA correlation", nvdaEntry); }
+  // Dedup: TCS appeared twice; it is explained once, at its largest magnitude.
+  if (tcsEntry && tcsEntry.changePercent === 3.5 && result.filter((r) => r.symbol === "TCS").length === 1) {
+    passed++; console.log("  PASS: a symbol surfaced by multiple sources is deduped to one entry at its largest-magnitude move");
+  } else { failed++; console.error("  FAIL: dedup", result.filter((r) => r.symbol === "TCS")); }
+
+  if (!result.some((r) => r.symbol === "NVDA")) {
+    passed++; console.log("  PASS: NVDA has no in-window match — it is omitted entirely, never shown with an invented reason");
+  } else { failed++; console.error("  FAIL: NVDA should have been dropped", result.find((r) => r.symbol === "NVDA")); }
+
+  // Honest empty state: no matching coverage -> empty array, not padded.
+  const emptyResult = buildWhyIsItMoving([{ market: "US", symbol: "AAPL", changePercent: 5.0 }], articles);
+  if (Array.isArray(emptyResult) && emptyResult.length === 0) {
+    passed++; console.log("  PASS: a strong mover with no matching coverage yields an honest empty result, never a fabricated entry");
+  } else { failed++; console.error("  FAIL: expected empty result when nothing matches", emptyResult); }
 
   const raw = JSON.stringify(result);
   if (!/\bcaused by\b|\bbecause of\b/i.test(raw)) { passed++; console.log("  PASS: no entry claims direct causation"); }
   else { failed++; console.error("  FAIL: causal language found", raw); }
+
+  return { passed, failed };
+}
+
+
+// ---- Why Is It Moving: relevance / materiality gate ----
+
+function testRelevanceGate() {
+  console.log("\n=== Why Is It Moving: relevance gate (company-specific material events only) ===");
+  let passed = 0, failed = 0;
+  const check = (ok, label, detail) => { if (ok) { passed++; console.log(`  PASS: ${label}`); } else { failed++; console.error(`  FAIL: ${label}`, detail ?? ""); } };
+  const { buildWhyIsItMoving, isRelevantCatalyst, mentionsSymbol, scoreArticleForSymbol } = freshMarketModule();
+
+  const now = new Date().toISOString();
+  const art = (id, title, extra = {}) => ({ id, title, description: "", content: "", publishedAt: now, source: { name: "Reuters" }, ...extra });
+  const nvdaMover = [{ market: "US", symbol: "NVDA", changePercent: 3.2 }];
+  const matches = (a) => buildWhyIsItMoving(nvdaMover, [a]).length === 1;
+
+  // 1-3 company-specific positives
+  check(matches(art("p1", "NVIDIA shares rise after strong quarterly revenue")), "1. 'NVIDIA shares rise after strong quarterly revenue' -> MATCH");
+  check(matches(art("p2", "NVIDIA announces a new AI accelerator")), "2. 'NVIDIA announces a new AI accelerator' -> MATCH");
+  check(matches(art("p3", "NVIDIA raises its financial outlook")), "3. 'NVIDIA raises its financial outlook' -> MATCH");
+  check(matches(art("p4", "NVIDIA signs major AI infrastructure deal")), "   'NVIDIA signs major AI infrastructure deal' -> MATCH");
+  check(buildWhyIsItMoving([{ market: "US", symbol: "AAPL", changePercent: -3 }], [art("p5", "Apple shares fall after weak earnings guidance")]).length === 1, "   'Apple shares fall after weak earnings guidance' -> MATCH for AAPL");
+
+  // headline names the company, description carries the event
+  check(matches(art("p6", "NVIDIA: what investors should know", { description: "NVIDIA reported record quarterly revenue on Wednesday." })), "   headline names company + description carries the event -> MATCH");
+
+  // 4-7 passing mentions / generic
+  check(!matches(art("n1", "OpenAI raises funding while NVIDIA is mentioned as a technology partner")), "4. incidental partner mention beside another company's funding -> REJECT");
+  check(!matches(art("n2", "OpenAI announces new funding, with NVIDIA mentioned as a technology partner")), "   same, 'announces new funding' variant -> REJECT");
+  check(!matches(art("n3", "A new study compares Apple and NVIDIA")), "5. comparison mention -> REJECT");
+  check(!matches(art("n4", "Technology stocks rally as investors return to risk assets")), "6. generic market news -> REJECT");
+  check(!matches(art("n5", "AI stocks rally as the sector gains momentum; NVIDIA is mentioned in passing")), "   sector rally with NVIDIA in passing -> REJECT");
+  check(!matches(art("n6", "Apple, Microsoft and NVIDIA continue investing in AI")), "7. company list -> REJECT");
+  check(!matches(art("n8", "Apple, Microsoft, NVIDIA and others are investing in AI", { description: "NVIDIA is among the companies." })), "   list headline + description that only mentions NVIDIA -> REJECT");
+
+  // 8 body-only
+  check(!matches(art("b1", "Chipmakers face new export rules", { content: "NVIDIA shares rise after record quarterly revenue. NVIDIA announces a deal." })), "8. company only in the BODY (even with event words) -> REJECT");
+  check(!matches(art("b2", "Semiconductor sector update", { description: "NVIDIA shares rise after record revenue." })), "   company only in the description, headline silent -> REJECT (headline must name it)");
+  check(scoreArticleForSymbol(art("b3", "Chip news", { content: "NVIDIA NVIDIA NVIDIA shares revenue" }), "NVDA").score === 0, "   body text contributes 0 points");
+
+  // 9 ticker token safety
+  check(!mentionsSymbol("AMDOCS shares jump on earnings", "AMD") && mentionsSymbol("AMD shares jump on earnings", "AMD"), "9. short ticker AMD is a token, not a substring of AMDOCS");
+  check(!mentionsSymbol("TCSX results beat estimates", "TCS") && mentionsSymbol("TCS results beat estimates", "TCS"), "   ticker TCS is not matched inside TCSX");
+  check(!mentionsSymbol("An apple a day: fruit prices rise", "AAPL") && mentionsSymbol("Apple's quarterly results beat", "AAPL"), "   'apple' fruit does not match; 'Apple's' (possessive) does");
+  check(!mentionsSymbol("meta-analysis shares data", "META") && !mentionsSymbol("Metal prices fall", "META"), "   'meta-analysis' / 'Metal' do not match META");
+
+  // 10 no relevant news -> mover omitted
+  const none = buildWhyIsItMoving(nvdaMover, [art("x1", "Technology stocks rally"), art("x2", "Apple, Microsoft and NVIDIA keep investing in AI"), art("x3", "Fed holds rates")]);
+  check(Array.isArray(none) && none.length === 0, "10. mover with no material article is omitted (no generic/latest-news filler)", none);
+
+  // 11 several qualifying articles -> existing max of 3
+  const many = [1, 2, 3, 4, 5].map((i) => art(`m${i}`, `NVIDIA shares jump on result ${i}`, { publishedAt: new Date(Date.now() - i * 3600e3).toISOString() }));
+  const capped = buildWhyIsItMoving(nvdaMover, many);
+  check(capped.length === 1 && capped[0].relatedArticles.length === 3 && capped[0].relatedArticleIds.length === 3, "11. several qualifying articles -> capped at 3 (existing limit), newest first", capped[0]?.relatedArticleIds);
+  check(capped[0] && capped[0].relatedArticleIds.join() === "m1,m2,m3", "    ordering: relevance tie broken by recency");
+
+  // 12 only the supplied (already verified) article set is used; window unchanged
+  const old = new Date(Date.now() - 10 * 24 * 3600e3).toISOString();
+  check(buildWhyIsItMoving(nvdaMover, [art("o1", "NVIDIA shares rise after record revenue", { publishedAt: old })]).length === 0, "12. only articles passed in (the verified set) within the unchanged 48h window are considered");
+  const src = require("fs").readFileSync(require.resolve("../services/market"), "utf8");
+  check(/CORRELATION_WINDOW_HOURS = 48/.test(src) && !/trustScore/.test(src), "    48h window constant unchanged; trustScore not touched by market.js");
+
+  // wording: possible catalyst, never causation
+  const wording = JSON.stringify(buildWhyIsItMoving(nvdaMover, [art("w1", "NVIDIA shares rise after record revenue")]));
+  check(/Related verified news/.test(wording) && !/\bcaused by\b|\bbecause of\b|\bthis is why\b/i.test(wording), "    note says 'related verified news — not confirmed as the cause'; no causal wording");
+
+  // symbol-specific: NVIDIA article is not attached to AAPL
+  check(buildWhyIsItMoving([{ market: "US", symbol: "AAPL", changePercent: 3 }], [art("s1", "NVIDIA shares rise after record revenue")]).length === 0, "    an NVIDIA event is never attached to a different company's move");
+  check(isRelevantCatalyst(art("s2", "Tata Consultancy signs new contract"), "TCS"), "    alias match: 'Tata Consultancy signs new contract' -> TCS");
+
+  return { passed, failed };
+}
+
+// ---- Prices data contract (Part 2): quote details + currency ----
+
+async function testPricesContract() {
+  console.log("\n=== Prices contract: quote details passthrough + currency formatting ===");
+  let passed = 0, failed = 0;
+  const check = (ok, label, detail) => { if (ok) { passed++; console.log(`  PASS: ${label}`); } else { failed++; console.error(`  FAIL: ${label}`, detail ?? ""); } };
+  const { toPriceLevel } = freshMarketModule();
+
+  check(toPriceLevel(110) === 110 && toPriceLevel("95.5") === 95.5, "price levels pass through as numbers");
+  check(toPriceLevel(0) === null && toPriceLevel(null) === null && toPriceLevel(undefined) === null && toPriceLevel("") === null && toPriceLevel(-3) === null && toPriceLevel("n/a") === null, "missing / zero / invalid levels become null, never a fake 0");
+
+  const fmt = await import("../../src/lib/marketFormat.js");
+  check(fmt.fmtMoney(4120.5, "IN") === "₹4,120.50", "Indian quote formats with ₹", fmt.fmtMoney(4120.5, "IN"));
+  check(fmt.fmtMoney(187.3, "US") === "$187.30", "US quote formats with $", fmt.fmtMoney(187.3, "US"));
+  check(fmt.fmtMoney(100, "IN") === "₹100.00" && fmt.fmtMoney(100, "US") === "$100.00", "same number, no conversion — only the symbol differs");
+  check(fmt.fmtMoney(null, "US") === "—" && fmt.fmtMoney(undefined, "IN") === "—", "missing price renders as an em dash, not 0");
+  check(fmt.currencySymbol("XX") === "", "unknown market gets no guessed currency symbol");
+  check(fmt.quoteDetailLine({ market: "US", open: 99, dayLow: 95, dayHigh: 110, previousClose: 98.5 }) === "Open $99.00 · Day $95.00 – $110.00 · Prev $98.50", "US detail line: open · day range · previous close", fmt.quoteDetailLine({ market: "US", open: 99, dayLow: 95, dayHigh: 110, previousClose: 98.5 }));
+  check(fmt.quoteDetailLine({ market: "IN", open: 4100, dayLow: null, dayHigh: null, previousClose: 4108.4 }) === "Open ₹4,100.00 · Prev ₹4,108.40", "Indian detail line omits the day range the provider doesn't supply");
+  check(fmt.quoteDetailLine({ market: "IN", price: 10 }) === "", "no optional fields -> no detail line");
 
   return { passed, failed };
 }
@@ -325,7 +446,7 @@ const MOCK_PORT = 8902;
 
 function startMockSidecar(hitCounts) {
   const routes = {
-    "/quote/TCS": { symbol: "TCS", company: "Tata Consultancy", price: 4120.5, change: 12.1, changePercent: 0.3 },
+    "/quote/TCS": { symbol: "TCS", company: "Tata Consultancy", price: 4120.5, change: 12.1, changePercent: 0.3, open: 4100, previousClose: 4108.4 },
     "/quote/INFY": { symbol: "INFY", company: "Infosys", price: 1800.2, change: -5.4, changePercent: -0.3 },
     "/quote/HCLTECH": { symbol: "HCLTECH", price: 1800, change: 1, changePercent: 0.1 },
     "/quote/WIPRO": { symbol: "WIPRO", price: 500, change: 1, changePercent: 0.2 },
@@ -397,15 +518,20 @@ async function testApiMarketRoute() {
   const envelopeShape = (s) => s && typeof s.status === "string" && "provider" in s && "updatedAt" in s && "message" in s && "data" in s;
   const sectionsOk =
     envelopeShape(first.json.overview?.indices?.in) &&
-    envelopeShape(first.json.overview?.indices?.us) &&
     envelopeShape(first.json.techWatch?.in) &&
     envelopeShape(first.json.techWatch?.us) &&
     envelopeShape(first.json.signals) &&
     envelopeShape(first.json.aiWatch) &&
     envelopeShape(first.json.whyIsItMoving) &&
     envelopeShape(first.json.marketMovingNews);
-  if (sectionsOk) { passed++; console.log("  PASS: every section (overview.in/us, techWatch.in/us, signals, aiWatch, whyIsItMoving, marketMovingNews) has the {status,provider,updatedAt,message,data} envelope"); }
+  if (sectionsOk) { passed++; console.log("  PASS: every consumed section (overview.in, techWatch.in/us, signals, aiWatch, whyIsItMoving, marketMovingNews) has the {status,provider,updatedAt,message,data} envelope"); }
   else { failed++; console.error("  FAIL: envelope shape missing somewhere", JSON.stringify(first.json, null, 2).slice(0, 1500)); }
+
+  // D: genuinely-unused Finnhub-backed sections are no longer computed on the
+  // /api/market path — overview.indices.us (SPY/QQQ proxies) and globalMarketNews.
+  if (!("us" in (first.json.overview?.indices || {})) && !("globalMarketNews" in first.json)) {
+    passed++; console.log("  PASS: unused overview.indices.us and globalMarketNews are no longer present in the response");
+  } else { failed++; console.error("  FAIL: an unused section is still present", { overviewUs: first.json.overview?.indices?.us, globalMarketNews: first.json.globalMarketNews }); }
 
   if (first.json.techWatch.in.status === "updated" && first.json.techWatch.in.data.some((t) => t.symbol === "TCS")) {
     passed++; console.log("  PASS: Indian tech watch section reports 'updated' with real mock data");
@@ -437,6 +563,157 @@ async function testApiMarketRoute() {
 
   await new Promise((resolve) => realServer.close(resolve));
   await new Promise((resolve) => mockSidecar.close(resolve));
+  return { passed, failed };
+}
+
+// ---- World Tech section + Finnhub efficiency / source separation ----
+
+const WT_FINNHUB_PORT = 8914;
+
+// Mock Finnhub that counts a hit PER SYMBOL. `failSymbols` return the c=0
+// "unknown symbol" sentinel (so the provider drops them — honest null), and
+// `allFail` makes every symbol 500 (global provider totally down).
+function startMockFinnhub(symbolHits, { failSymbols = [], allFail = false } = {}) {
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, `http://127.0.0.1:${WT_FINNHUB_PORT}`);
+    const symbol = (u.searchParams.get("symbol") || "").toUpperCase();
+    symbolHits[symbol] = (symbolHits[symbol] || 0) + 1;
+    if (allFail) {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ error: "down" }));
+    }
+    if (failSymbols.includes(symbol)) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ c: 0, d: 0, dp: 0 })); // sentinel -> dropped
+    }
+    // Deterministic-but-distinct numbers so mapping (price/change/%) is verifiable.
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ c: 100 + symbol.length, d: 1.5, dp: 2.0, h: 110, l: 95, o: 99, pc: 98.5 }));
+  });
+  return new Promise((resolve) => server.listen(WT_FINNHUB_PORT, "127.0.0.1", () => resolve(server)));
+}
+
+async function testWorldTechAndEfficiency() {
+  console.log("\n=== World Tech Stocks + Finnhub Efficiency / Source Separation ===");
+  let passed = 0, failed = 0;
+
+  const GLOBAL = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO", "AMD", "ORCL"];
+  const AI_SUBSET = ["NVDA", "MSFT", "GOOGL", "AMD"];
+  const INDIAN = ["TCS", "INFY", "HCLTECH", "WIPRO", "TECHM"];
+
+  const sidecarHits = {};
+  const symbolHits = {};
+  process.env.INDIAN_MARKET_SERVICE_URL = `http://127.0.0.1:${MOCK_PORT}`;
+  process.env.FINNHUB_API_KEY_2 = "test-fake-key";
+  process.env.FINNHUB_QUOTE_URL = `http://127.0.0.1:${WT_FINNHUB_PORT}`;
+  // AMD fails (c=0 sentinel) to prove one global stock failing doesn't fabricate
+  // a value and doesn't drop the others.
+  const sidecar = await startMockSidecar(sidecarHits);
+  const finnhub = await startMockFinnhub(symbolHits, { failSymbols: ["AMD"] });
+
+  freshMarketModule();
+  const marketRouter = require("../routes/market");
+  const marketCache = require("../services/marketCache");
+  marketCache._reset();
+
+  const express = require("express");
+  const app = express();
+  app.use("/api/market", marketRouter);
+  const realServer = await new Promise((resolve) => app.listen(0, "127.0.0.1", function () { resolve(this); }));
+  const port = realServer.address().port;
+  const getJson = () => new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${port}/api/market`, (res) => {
+      let raw = ""; res.on("data", (c) => (raw += c));
+      res.on("end", () => { try { resolve(JSON.parse(raw)); } catch (e) { reject(e); } });
+    }).on("error", reject);
+  });
+
+  const json = await getJson();
+
+  // #1 + #3: World Tech (techWatch.us) present, mapped (price/change/%), only
+  // global symbols; AMD (failed) dropped — not faked.
+  const us = json.techWatch?.us;
+  const usSymbols = (us?.data || []).map((r) => r.symbol);
+  const mappedOk = (us?.data || []).every((r) => typeof r.price === "number" && typeof r.changePercent === "number" && typeof r.change === "number");
+  if (us?.status === "updated" && usSymbols.length === GLOBAL.length - 1 && !usSymbols.includes("AMD") && usSymbols.every((s) => GLOBAL.includes(s)) && mappedOk) {
+    passed++; console.log("  PASS: World Tech section has mapped global quotes (price/change/changePercent); the one failing symbol (AMD) is omitted, never shown as a fake value");
+  } else { failed++; console.error("  FAIL: World Tech mapping", { status: us?.status, usSymbols, mappedOk }); }
+
+  // Quote-detail passthrough (Part 2): Finnhub's h/l/o/pc reach the response in
+  // native currency, untouched; the Indian quote carries open/previousClose and
+  // null (never 0) for the day range the sidecar does not supply.
+  const nvda = (us?.data || []).find((r) => r.symbol === "NVDA");
+  if (nvda && nvda.dayHigh === 110 && nvda.dayLow === 95 && nvda.open === 99 && nvda.previousClose === 98.5 && nvda.market === "US" && nvda.changePercent === 2.0) {
+    passed++; console.log("  PASS: techWatch.us passes dayHigh/dayLow/open/previousClose through unchanged; price/change/changePercent intact");
+  } else { failed++; console.error("  FAIL: US quote details", nvda); }
+  const tcs = (json.techWatch?.in?.data || []).find((r) => r.symbol === "TCS");
+  if (tcs && tcs.open === 4100 && tcs.previousClose === 4108.4 && tcs.dayHigh === null && tcs.dayLow === null && tcs.price === 4120.5 && tcs.market === "IN") {
+    passed++; console.log("  PASS: techWatch.in passes open/previousClose; absent dayHigh/dayLow are null (not 0); no currency conversion");
+  } else { failed++; console.error("  FAIL: IN quote details", tcs); }
+
+  // #6 + #7: strict source separation — no Indian symbol in global, no global in Indian.
+  const inSymbols = (json.techWatch?.in?.data || []).map((r) => r.symbol);
+  const noIndianInGlobal = usSymbols.every((s) => !INDIAN.includes(s));
+  const noGlobalInIndian = inSymbols.every((s) => !GLOBAL.includes(s)) && inSymbols.length > 0;
+  if (noIndianInGlobal && noGlobalInIndian) {
+    passed++; console.log("  PASS: source separation holds — Indian symbols only in techWatch.in, global symbols only in techWatch.us");
+  } else { failed++; console.error("  FAIL: source separation", { inSymbols, usSymbols }); }
+
+  // aiWatch derived in-memory from the SAME global quotes, functional, AI-subset only.
+  const aiMovers = json.aiWatch?.data?.movers || [];
+  const aiOk = aiMovers.length > 0 && aiMovers.every((m) => AI_SUBSET.includes(m.symbol)) && typeof json.aiWatch?.data?.brief === "string";
+  if (aiOk) { passed++; console.log("  PASS: aiWatch is derived from the world-tech quotes (AI-subset symbols only) and still produces a brief + movers"); }
+  else { failed++; console.error("  FAIL: aiWatch derivation", json.aiWatch?.data); }
+
+  // marketMovingNews still present and enveloped (MarketPulse depends on it).
+  const mmn = json.marketMovingNews;
+  if (mmn && typeof mmn.status === "string" && "data" in mmn) {
+    passed++; console.log("  PASS: marketMovingNews remains present and enveloped for the dashboard MarketPulse rail");
+  } else { failed++; console.error("  FAIL: marketMovingNews missing", mmn); }
+
+  // #8: no duplicate Finnhub request per symbol; SPY/QQQ never requested.
+  const dupes = Object.entries(symbolHits).filter(([, n]) => n > 1);
+  const requested = Object.keys(symbolHits).sort();
+  const expected = [...GLOBAL].sort();
+  const noProxies = !symbolHits.SPY && !symbolHits.QQQ;
+  const exactSet = requested.length === expected.length && requested.every((s, i) => s === expected[i]);
+  if (dupes.length === 0 && noProxies && exactSet) {
+    passed++; console.log("  PASS: each global symbol is requested from Finnhub exactly once (no duplicate techwatch/aiwatch fetch), and SPY/QQQ index proxies are never requested");
+  } else { failed++; console.error("  FAIL: Finnhub efficiency", { dupes, requested, noProxies }); }
+
+  await new Promise((r) => realServer.close(r));
+  await new Promise((r) => finnhub.close(r));
+  await new Promise((r) => sidecar.close(r));
+
+  // #5: global provider TOTALLY down -> Indian sections still work, page 200.
+  const sidecarHits2 = {};
+  const symbolHits2 = {};
+  const sidecar2 = await startMockSidecar(sidecarHits2);
+  const finnhub2 = await startMockFinnhub(symbolHits2, { allFail: true });
+  freshMarketModule();
+  const marketRouter2 = require("../routes/market");
+  require("../services/marketCache")._reset();
+  const app2 = express();
+  app2.use("/api/market", marketRouter2);
+  const realServer2 = await new Promise((resolve) => app2.listen(0, "127.0.0.1", function () { resolve(this); }));
+  const port2 = realServer2.address().port;
+  const json2 = await new Promise((resolve, reject) => {
+    http.get(`http://127.0.0.1:${port2}/api/market`, (res) => {
+      let raw = ""; res.on("data", (c) => (raw += c));
+      res.on("end", () => { try { resolve({ status: res.statusCode, json: JSON.parse(raw) }); } catch (e) { reject(e); } });
+    }).on("error", reject);
+  });
+  const indianWorks = json2.json.techWatch?.in?.status === "updated" && (json2.json.techWatch?.in?.data || []).some((r) => r.symbol === "TCS");
+  const globalDegrades = json2.json.techWatch?.us?.status === "not_updated" && (json2.json.techWatch?.us?.data || []).length === 0;
+  if (json2.status === 200 && indianWorks && globalDegrades) {
+    passed++; console.log("  PASS: when Finnhub is fully down, World Tech degrades to empty/not_updated but the Indian sections and the overall page keep working (200)");
+  } else { failed++; console.error("  FAIL: global failure isolation", { status: json2.status, indianWorks, globalDegrades }); }
+
+  await new Promise((r) => realServer2.close(r));
+  await new Promise((r) => finnhub2.close(r));
+  await new Promise((r) => sidecar2.close(r));
+  delete process.env.FINNHUB_QUOTE_URL;
+
   return { passed, failed };
 }
 
@@ -487,7 +764,10 @@ async function runAllTests() {
   results.coverage = testMarketCoverage();
   results.newsSelection = testNewsSelection();
   results.whyIsItMoving = testWhyIsItMoving();
+  results.relevanceGate = testRelevanceGate();
+  results.pricesContract = await testPricesContract();
   results.apiRoute = await testApiMarketRoute();
+  results.worldTechEfficiency = await testWorldTechAndEfficiency();
   results.noForbiddenProviders = testNoForbiddenProviders();
 
   console.log("\n=== SUMMARY ===");

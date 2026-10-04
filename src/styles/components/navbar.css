@@ -109,6 +109,29 @@
   flex-shrink: 0;
 }
 
+/* Signed-in greeting shown beside the navbar actions. Truncates rather than
+   pushing the actions off-screen, and is hidden on narrow widths where space
+   is tight (the account dropdown still shows the name there). */
+.navbar__greeting {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.navbar__greeting b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .navbar__greeting {
+    display: none;
+  }
+}
+
 .navbar__menu-btn {
   display: none;
   width: 40px;
@@ -242,4 +265,23 @@
 
 .navbar__mobile .btn {
   width: 100%;
+}
+
+/* Current-page state for the public navbar (NavLink sets aria-current). */
+.navbar__links a[aria-current="page"] {
+  color: var(--text-primary);
+}
+
+.navbar__links a[aria-current="page"]::after {
+  width: 100%;
+}
+
+.navbar__mobile a[aria-current="page"] {
+  color: var(--color-gold-500);
+}
+
+/* Landing sections reached via "/#id" links must clear the fixed navbar. */
+#how-it-works,
+#preview {
+  scroll-margin-top: calc(var(--navbar-height) + var(--space-4));
 }

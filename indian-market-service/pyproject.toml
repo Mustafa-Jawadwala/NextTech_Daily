@@ -1,0 +1,39 @@
+[project]
+# Deployment manifest for FastAPI Cloud. The `fastapi deploy` CLI expects a
+# pyproject.toml in the app directory (see `fastapi deploy --help`: "Path to
+# the directory with your app's pyproject.toml"). Same four pinned direct
+# dependencies as requirements.txt at the same versions; the only difference is
+# the `standard` extra on fastapi, which the platform's `fastapi run` launcher
+# requires (see the dependencies note below). No version changes.
+name = "nexttechdaily-indian-market-sidecar"
+version = "0.1.0"
+description = "NextTechDaily Indian market sidecar (NSE via curl_cffi, Yahoo Finance fallback via yfinance)."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # FastAPI Cloud starts the app with the `fastapi` CLI (`fastapi run`), which
+    # lives in the `standard` extra (fastapi-cli + uvicorn[standard]). The base
+    # `fastapi` package alone makes that command raise at boot. Same pinned
+    # version — only the extra the platform's runner requires is added.
+    "fastapi[standard]==0.141.1",
+    "uvicorn==0.53.0",
+    "curl_cffi==0.16.3",
+    "yfinance==1.7.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+# This is a flat, multi-module app (main.py + nse_client.py + cache.py), not a
+# package. With several top-level .py files present, setuptools' automatic
+# flat-layout discovery can't decide which are the app vs. incidental modules
+# (e.g. test_yf_serialization.py) and aborts with "found multiple top-level
+# packages or modules". Declaring py-modules explicitly names exactly the three
+# runtime modules the app imports (main -> nse_client -> cache), so the builder
+# includes those and nothing else. No files are renamed, moved, or changed.
+[tool.setuptools]
+py-modules = ["main", "nse_client", "cache"]
+
+# FastAPI Cloud entrypoint: the ASGI app object is `app` in main.py.
+[tool.fastapi]
+entrypoint = "main:app"

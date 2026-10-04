@@ -622,6 +622,32 @@
   height: 16px;
 }
 
+/* ---- Load more (cursor pagination) ---- */
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) 0 var(--space-4);
+}
+
+/* Prominent, accessible CTA. Inherits the burnt-orange brand fill from
+   .btn-primary (--color-gold-500 = #BE4A28); this only sizes/spaces it. */
+.load-more__btn {
+  min-width: 220px;
+  gap: var(--space-2);
+}
+
+.load-more__btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.load-more__end {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
 /* ---- Market Pulse rail card ---- */
 .market-pulse__status {
   display: flex;

@@ -1,41 +1,25 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
-import CountryTabs from "../components/CountryTabs";
-import NewsCard from "../components/NewsCard";
-import { useNewsFeed } from "../hooks/useNewsFeed";
+import CategoryFeedView from "../components/CategoryFeedView";
+import { TECH_AI_CATEGORIES } from "../lib/categoryFeed";
 
 const CHAT_INTRO = [
-  { from: "ai", text: "Looking for coverage from a specific country? Filter the tabs above, or ask me directly." },
+  { from: "ai", text: "Want the story behind a headline? Open any article and I can explain it simply." },
 ];
 
+/**
+ * Tech & AI News (route /news). The country selector is gone: this is one
+ * focused feed of the two EXISTING stored categories, "ai" and "tech" —
+ * queried server-side, never re-classified in the UI.
+ */
 export default function GlobalNews() {
-  const [searchParams] = useSearchParams();
-  const { articles } = useNewsFeed();
-  const [activeCountry, setActiveCountry] = useState(searchParams.get("country") || "all");
-
-  const filtered = useMemo(() => {
-    const sorted = [...articles].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-    return activeCountry === "all" ? sorted : sorted.filter((a) => a.country === activeCountry);
-  }, [articles, activeCountry]);
-
   return (
-    <AppLayout title="Global News" subtitle="Every source, every region" chatIntro={CHAT_INTRO}>
-      <div className="dashboard-content page-enter">
-        <CountryTabs active={activeCountry} onChange={setActiveCountry} />
-
-        <div className="dashboard-feed__grid feed-grid--wide" style={{ marginTop: "var(--space-6)" }}>
-          {filtered.map((article) => (
-            <NewsCard article={article} key={article.id} />
-          ))}
-        </div>
-
-        {filtered.length === 0 && (
-          <p style={{ color: "var(--text-muted)", fontSize: "var(--fs-sm)" }}>
-            No stories from this country yet.
-          </p>
-        )}
-      </div>
-    </AppLayout>
+    <CategoryFeedView
+      categories={TECH_AI_CATEGORIES}
+      eyebrow="Technology & AI"
+      title="Tech & AI News"
+      subtitle="Technology and artificial intelligence news from around the world."
+      layoutTitle="Tech & AI News"
+      layoutSubtitle="Technology and artificial intelligence"
+      chatIntro={CHAT_INTRO}
+    />
   );
 }

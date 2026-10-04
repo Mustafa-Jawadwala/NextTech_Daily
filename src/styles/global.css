@@ -24,6 +24,7 @@
 @import "./components/search-bar.css";
 @import "./components/mobile-tabbar.css";
 @import "./components/profile-dropdown.css";
+@import "./components/notification-bell.css";
 @import "./components/category-tabs.css";
 @import "./components/stock-ticker.css";
 @import "./components/chat-button.css";
@@ -36,9 +37,11 @@
 @import "./pages/login.css";
 @import "./pages/dashboard.css";
 @import "./pages/explore.css";
+@import "./pages/market.css";
 @import "./pages/news-details.css";
 @import "./pages/profile.css";
 @import "./pages/browse.css";
 @import "./pages/digest.css";
 @import "./pages/assistant.css";
 @import "./pages/settings.css";
+@import "./pages/about-contact.css";

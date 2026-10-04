@@ -354,6 +354,7 @@
 }
 
 .final-cta .btn-ghost {
+  background: transparent;
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.24);
 }

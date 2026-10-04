@@ -5,6 +5,7 @@ import Icon from "../components/Icon";
 import TrustBadge from "../components/TrustBadge";
 import { useMarket } from "../hooks/useMarket";
 import { timeAgo } from "../lib/utils";
+import { fmtMoney, quoteDetailLine } from "../lib/marketFormat";
 
 const CHAT_INTRO = [
   { from: "ai", text: "Ask me why an Indian stock moved today, or how a headline connects to the market." },
@@ -20,16 +21,20 @@ const TECH_NAMES = {
   TECHM: "Tech Mahindra",
 };
 
-// Friendly names for the major global technology stocks shown as supporting
-// context. Same rule: labels only, values come straight from techWatch.us.
-const GLOBAL_TECH_NAMES = {
+// Friendly display names for the WORLD (US-listed) technology stocks. These are
+// deliberately kept separate from the Indian TECH_NAMES map above so the two
+// surfaces never share a lookup or get mixed into one list.
+const WORLD_TECH_NAMES = {
+  NVDA: "NVIDIA",
   AAPL: "Apple",
   MSFT: "Microsoft",
   GOOGL: "Alphabet",
-  GOOG: "Alphabet",
   AMZN: "Amazon",
-  NVDA: "NVIDIA",
+  META: "Meta",
+  TSLA: "Tesla",
+  AVGO: "Broadcom",
   AMD: "AMD",
+  ORCL: "Oracle",
 };
 
 /* ---------------------------------------------------------------------------
@@ -121,7 +126,7 @@ function IndexCard({ row }) {
 
 // A compact row list for movers / stocks. Rows without a symbol + usable
 // percent are dropped rather than shown as a fake 0. `nameMap` supplies the
-// friendly label when `withName` is set (Indian or global tech).
+// friendly label when `withName` is set (Indian tech).
 function QuoteRows({ rows, limit, withName = false, nameMap = TECH_NAMES, emptyMessage }) {
   const clean = (Array.isArray(rows) ? rows : [])
     .filter((r) => r && r.symbol && isNum(r.changePercent))
@@ -135,16 +140,18 @@ function QuoteRows({ rows, limit, withName = false, nameMap = TECH_NAMES, emptyM
             {withName ? (nameMap[r.symbol] || r.symbol) : r.symbol}
             {withName && <span className="market-rows__sym">{r.symbol}</span>}
           </span>
-          <span className="market-rows__price">{fmtPrice(r.price)}</span>
+          <span className="market-rows__price">{fmtMoney(r.price, r.market)}</span>
           <span className={`market-rows__chg ${dirClass(r.changePercent)}`}>{fmtPct(r.changePercent)}</span>
+          {quoteDetailLine(r) && <span className="market-rows__detail">{quoteDetailLine(r)}</span>}
         </li>
       ))}
     </ul>
   );
 }
 
-// A market-news list (Indian or global). Each item links to the article
-// detail; nothing here claims causation — it is related, verified coverage.
+// A market-news list of verified Indian market stories. Each item links to the
+// article detail; nothing here claims causation — it is related, verified
+// coverage.
 function NewsList({ items }) {
   return (
     <ul className="market-news">
@@ -198,10 +205,9 @@ export default function Market() {
             "Market Today",
             "What Moved Today",
             "Indian Technology Watch",
-            "Global Technology Watch",
+            "World Tech Stocks",
             "What May Be Affecting Prices",
             "Indian Market News",
-            "Global Technology & Market News",
           ].map((title) => (
             <div className="market-section market-section--skeleton" key={title} aria-hidden="true">
               <span /><span /><span />
@@ -235,7 +241,6 @@ export default function Market() {
   const losers = Array.isArray(signals.topLosers) ? signals.topLosers : [];
   const why = Array.isArray(market.whyIsItMoving?.data) ? market.whyIsItMoving.data : [];
   const indianNews = Array.isArray(market.indianMarketNews?.data) ? market.indianMarketNews.data : [];
-  const globalNews = Array.isArray(market.globalMarketNews?.data) ? market.globalMarketNews.data : [];
 
   // Keep "What May Be Affecting Prices" concise: the strongest few moves only,
   // by absolute percent change — not the full mover dump.
@@ -330,18 +335,19 @@ export default function Market() {
           />
         </Section>
 
-        {/* Global Technology Watch — supporting context, not a US dashboard */}
+        {/* World Tech Stocks — US-listed global technology names, from Finnhub.
+            Deliberately separate section/label/source from the Indian data
+            above: global quotes never mix into the Indian lists and vice versa. */}
         <Section
-          title="Global Technology Watch"
-          helper="How major global technology companies are moving today."
+          title="World Tech Stocks"
+          helper="How major global technology stocks are moving — US-listed, separate from the Indian market above."
           section={market.techWatch?.us}
-          emptyMessage="Global technology quotes are currently unavailable."
+          emptyMessage="Global technology stock quotes are currently unavailable."
         >
           <QuoteRows
             rows={market.techWatch?.us?.data}
             withName
-            nameMap={GLOBAL_TECH_NAMES}
-            limit={6}
+            nameMap={WORLD_TECH_NAMES}
             emptyMessage="No global technology quotes with usable values right now."
           />
         </Section>
@@ -355,16 +361,29 @@ export default function Market() {
         >
           <ul className="market-why">
             {whyTop.map((w, i) => {
-              const hasCoverage = Array.isArray(w.relatedArticleIds) && w.relatedArticleIds.length > 0;
+              const related = Array.isArray(w.relatedArticles) ? w.relatedArticles : [];
+              const name = TECH_NAMES[w.symbol] || WORLD_TECH_NAMES[w.symbol] || w.symbol;
               return (
                 <li className="market-why__item" key={`${w.symbol}-${i}`}>
                   <div className="market-why__head">
-                    <span className="market-why__sym">{TECH_NAMES[w.symbol] || w.symbol}</span>
+                    <span className="market-why__sym">{name}</span>
                     <span className={`market-why__chg ${dirClass(w.changePercent)}`}>{fmtPct(w.changePercent)}</span>
                   </div>
                   <p className="market-why__note">
-                    {hasCoverage ? "Related coverage found." : "No directly linked coverage."}
+                    Related coverage — not confirmed as the cause of this move.
                   </p>
+                  {related.length > 0 && (
+                    <ul className="market-why__links">
+                      {related.map((a) => (
+                        <li key={a.articleId}>
+                          <Link to={`/news/${encodeURIComponent(a.articleId)}`} className="market-why__link">
+                            {a.title}
+                          </Link>
+                          {a.source && <span className="market-why__src">{a.source}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}
@@ -381,18 +400,7 @@ export default function Market() {
           <NewsList items={indianNews} />
         </Section>
 
-        {/* Global Technology & Market News — tracked global companies, real events */}
-        <Section
-          title="Global Technology & Market News"
-          helper="Verified stories on major global technology companies with a clear market link."
-          section={market.globalMarketNews}
-          emptyMessage="No global technology market news right now."
-        >
-          <NewsList items={globalNews} />
-        </Section>
-
       </div>
     </AppLayout>
   );
 }
-

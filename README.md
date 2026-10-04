@@ -56,7 +56,7 @@ src/
   components/   Reusable UI: Navbar, Sidebar, NewsCard, TrustBadge, etc.
   pages/        Landing, Dashboard, NewsDetails, Profile — one per route
   context/      Theme, Bookmarks, Toast (React Context + localStorage)
-  hooks/        useNewsFeed (live + enriched news), useStockTicker
+  hooks/        useNewsFeed (live + enriched news), usePaginatedNews
   data/         Mock article/stock seed data
   lib/          Small utilities (timeAgo, debounce, clamp)
   styles/       The original CSS design system, imported via global.css
@@ -88,9 +88,9 @@ npm install
 npm run dev         # runs on http://localhost:5173, proxies /api to :5000
 ```
 
-Open http://localhost:5173. The Dashboard's stock ticker uses a Finnhub key
-from `.env` (`VITE_FINNHUB_API_KEY`) — already filled in from the original
-project. Get your own free key at https://finnhub.io/register if needed.
+Open http://localhost:5173. The frontend `.env` only needs the Supabase keys
+(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) for auth and saved
+articles, plus an optional `VITE_CONTACT_EMAIL` — see the root `.env.example`.
 
 ## What changed vs. the original vanilla JS version
 
@@ -125,10 +125,10 @@ project. Get your own free key at https://finnhub.io/register if needed.
 - `lucide-react`'s `DynamicIcon` lets the mock data keep using plain string
   icon names (`"brain-circuit"`) exactly like the original `data-lucide`
   attributes, so `mockData.js` needed almost no changes.
-- The stock ticker key is a **client-side** env var by necessity (the
-  browser needs it directly for the ticker) — same trade-off the original
-  project's `stock-api-config.js` already documented. The news API key
-  stays server-side, which is the safer pattern.
+- All third-party news/AI/market API keys stay **server-side** (in
+  `server/.env`), which is the safer pattern — nothing sensitive is embedded
+  in the browser bundle. The frontend only carries Supabase's publishable
+  ("anon") key, which is safe to ship and is guarded by row-level security.
 - **Be upfront about the mock articles in your demo/report.** The curated
   "trending" articles (chip alliance, quantum processor, etc.) are
   fictional and were never fact-checked — that's intentional (they exist

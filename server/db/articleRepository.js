@@ -209,6 +209,23 @@ async function getRecentArticles({ limit = 50 } = {}) {
     .toArray();
 }
 
+/**
+ * Builds the Mongo `category` condition from the `category` query value.
+ * One id -> exact match (unchanged behavior). A comma-separated list
+ * ("ai,tech") -> `$in` over exactly those stored categories, which is how the
+ * combined Tech & AI feed reads the EXISTING taxonomy instead of classifying
+ * articles again. Returns null for "" / "all" (no category filter).
+ * Uncategorized articles (category: null) never match a category filter.
+ */
+function categoryCondition(category) {
+  const ids = String(category || "")
+    .split(",")
+    .map((c) => c.trim())
+    .filter((c) => c && c !== "all");
+  if (ids.length === 0) return null;
+  return ids.length === 1 ? ids[0] : { $in: ids };
+}
+
 /** Escapes a user-supplied string so it can be used as a literal inside a
  * RegExp — a search term like "C++" or "$100" must match verbatim, never be
  * interpreted as regex metacharacters (also prevents ReDoS-style abuse). */
@@ -241,8 +258,8 @@ async function searchArticles({ q = "", category = "", source = "", limit = 60 }
     filter.$or = [{ title: rx }, { description: rx }, { summary: rx }];
   }
 
-  const cat = String(category || "").trim();
-  if (cat && cat !== "all") filter.category = cat;
+  const catCond = categoryCondition(category);
+  if (catCond) filter.category = catCond;
 
   const src = String(source || "").trim();
   if (src) filter["source.name"] = new RegExp(escapeRegex(src), "i");
@@ -257,5 +274,115 @@ async function searchArticles({ q = "", category = "", source = "", limit = 60 }
     .toArray();
 }
 
-module.exports = { findArticleById, articleExists, findExistingByNormalizedUrl, insertArticle, upsertArticle, getRecentArticles, searchArticles, findArticleByTitleSimilarity, normalizeTitleForCompare, titleSimilarity };
+/**
+ * Batched hydration for saved bookmarks: resolve up to 200 article ids in ONE
+ * `{ id: { $in } }` query rather than one lookup per id. Bookmarks reference
+ * stories that may have aged out of the newest-N feed, so they can't be found
+ * by filtering the feed. Ids with no surviving document are simply absent from
+ * the result (a deleted article degrades to "not shown", never an error). The
+ * caller (server.js POST /api/news/by-ids) preserves the requested order.
+ */
+async function getArticlesByIds(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  // Bound the $in set so a malformed/huge request can't become an unbounded query.
+  const bounded = [...new Set(ids.filter((x) => typeof x === "string" && x))].slice(0, 200);
+  if (bounded.length === 0) return [];
+  const db = await getDb();
+  return db
+    .collection(COLLECTION)
+    .find({ id: { $in: bounded } }, { projection: { _id: 0 } })
+    .toArray();
+}
+
+// ---- Cursor (keyset) pagination ----------------------------------------
+// The feed is ordered newest-first: publishedAt DESC, then id DESC as a stable
+// tie-breaker. A cursor is an opaque base64 token carrying the { publishedAt,
+// id } of the last row of the previous page; the next page is every row that
+// sorts strictly after it. Keyset (not skip/limit) so paging is stable and
+// O(pageSize) even deep into the dataset, and never skips or repeats a row when
+// new articles arrive at the head between requests.
+
+function encodeCursor(obj) {
+  return Buffer.from(JSON.stringify(obj)).toString("base64");
+}
+
+function decodeCursor(token) {
+  try {
+    const parsed = JSON.parse(Buffer.from(String(token), "base64").toString("utf8"));
+    if (parsed && typeof parsed.p === "string" && typeof parsed.i === "string") return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One page of the feed, newest-first, with an optional exact-category filter.
+ *
+ *   { limit, cursor, category } -> { results, nextCursor, hasMore }
+ *
+ * The category filter is re-applied on every call, so a cursor minted under one
+ * context (e.g. "All") stays correct when reused under another (a category) —
+ * the result is always only that context's articles. Fetches limit+1 rows to
+ * decide hasMore without a second count query. `nextCursor` is null exactly
+ * when hasMore is false, so a walk terminates cleanly. publishedAt is stored as
+ * an ISO-8601 string, so lexical `$lt` is chronological.
+ */
+async function getArticlesPage({ limit = 30, cursor = null, category = "" } = {}) {
+  const db = await getDb();
+  const safeLimit = Math.min(Math.max(Number(limit) || 30, 1), 100);
+
+  const filter = {};
+  const catCond = categoryCondition(category);
+  if (catCond) filter.category = catCond;
+
+  if (cursor) {
+    const decoded = decodeCursor(cursor);
+    if (decoded) {
+      // Strictly-after in (publishedAt DESC, id DESC) order.
+      filter.$or = [
+        { publishedAt: { $lt: decoded.p } },
+        { publishedAt: decoded.p, id: { $lt: decoded.i } },
+      ];
+    }
+  }
+
+  const docs = await db
+    .collection(COLLECTION)
+    .find(filter, { projection: { _id: 0 } })
+    .sort({ publishedAt: -1, id: -1 })
+    .limit(safeLimit + 1)
+    .toArray();
+
+  const hasMore = docs.length > safeLimit;
+  const results = hasMore ? docs.slice(0, safeLimit) : docs;
+  const last = results[results.length - 1];
+  const nextCursor =
+    hasMore && last ? encodeCursor({ p: last.publishedAt, i: last.id }) : null;
+
+  return { results, nextCursor, hasMore };
+}
+
+/**
+ * REAL per-category totals for the Categories page: one grouped aggregation
+ * over the stored collection, counting each stored article once under its own
+ * (authoritative) `category`. Uncategorized articles (category null / missing —
+ * AI enrichment failed) are not counted under any category. `_id` is unique
+ * (indexed on `id`), so a story is never counted twice.
+ *   -> [{ category: "ai", count: 330 }, ...]
+ */
+async function countArticlesByCategory() {
+  const db = await getDb();
+  const rows = await db
+    .collection(COLLECTION)
+    .aggregate([
+      { $match: { category: { $type: "string" } } },
+      { $group: { _id: "$category", count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+    ])
+    .toArray();
+  return rows.map((r) => ({ category: r._id, count: r.count }));
+}
+
+module.exports = { countArticlesByCategory, categoryCondition, findArticleById, articleExists, findExistingByNormalizedUrl, insertArticle, upsertArticle, getRecentArticles, searchArticles, getArticlesByIds, getArticlesPage, findArticleByTitleSimilarity, normalizeTitleForCompare, titleSimilarity };
 

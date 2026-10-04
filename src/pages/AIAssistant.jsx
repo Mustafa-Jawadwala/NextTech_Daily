@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import AppLayout from "../components/AppLayout";
+import AssistantMessage from "../components/AssistantMessage";
 import Icon from "../components/Icon";
 import { useNewsFeed } from "../hooks/useNewsFeed";
 
@@ -58,10 +59,10 @@ export default function AIAssistant() {
           {thread.map((bubble, i) => (
             <div key={i} className="chat-bubble-container">
               <div className={`chat-bubble chat-bubble--${bubble.from}`}>
-                {bubble.text}
+                {bubble.from === "ai" ? <AssistantMessage text={bubble.text} /> : bubble.text}
                 {bubble.sources && bubble.sources.length > 0 && (
                   <div className="chat-bubble__sources">
-                    <div className="sources-label">Sources:</div>
+                    <div className="sources-label">Sources</div>
                     <div className="sources-list">
                       {bubble.sources.map((s, idx) => (
                         <a key={idx} href={s.url} target="_blank" rel="noopener noreferrer" className="source-link">

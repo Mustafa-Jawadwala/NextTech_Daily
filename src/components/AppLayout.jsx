@@ -34,7 +34,7 @@ export default function AppLayout({ title, subtitle, chatIntro, hideChatWidget =
         {!hideFooter && <AppFooter />}
       </div>
       {!hideChatWidget && <ChatWidget intro={chatIntro} />}
-      <MobileTabBar onMenu={() => setIsSidebarOpen(true)} />
+      <MobileTabBar />
     </div>
   );
 }

@@ -1,18 +1,19 @@
 import { Link, useLocation } from "react-router-dom";
 import Icon from "./Icon";
 
-// Five primary destinations for phones/small tablets. HOME / EXPLORE / AI /
-// BRIEF are real routes; MENU is an action that opens the existing off-canvas
-// sidebar drawer rather than competing with it — so the drawer stays the single
-// source of full navigation and this bar is just the fast path to the essentials.
+// Five primary destinations for phones/small tablets. All five are real routes.
+// The off-canvas sidebar drawer remains the single source of full navigation and
+// is opened from the external navbar hamburger — this bar is just the fast path
+// to the essentials, so it does not duplicate that menu.
 const TABS = [
   { to: "/dashboard", label: "Home", icon: "home" },
   { to: "/explore", label: "Explore", icon: "compass" },
   { to: "/ai-assistant", label: "AI", icon: "bot" },
   { to: "/digest", label: "Brief", icon: "newspaper" },
+  { to: "/profile", label: "Profile", icon: "user" },
 ];
 
-export default function MobileTabBar({ onMenu }) {
+export default function MobileTabBar() {
   const location = useLocation();
 
   return (
@@ -31,10 +32,6 @@ export default function MobileTabBar({ onMenu }) {
           </Link>
         );
       })}
-      <button type="button" className="mobile-tabbar__tab" aria-label="Open menu" onClick={onMenu}>
-        <Icon name="menu" />
-        <span>Menu</span>
-      </button>
     </nav>
   );
 }

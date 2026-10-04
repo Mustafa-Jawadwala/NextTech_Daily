@@ -49,15 +49,28 @@ export function mapApiArticle(item) {
   return {
     id: item.id,
     title: item.title,
-    category: item.category || "world",
+    // The stored category is authoritative. A story whose AI enrichment failed
+    // is stored with category null and stays "uncategorized" — it must NOT be
+    // relabelled "world" (that put unclassified/Indian general news in World).
+    category: item.category || "uncategorized",
     country: item.source?.country || "US",
     source: item.source?.name || "Unknown Source",
     publishedAt: item.publishedAt || new Date().toISOString(),
     cover: item.image || fallbackImageFor(item.id),
     url: item.url || null,
+    // Real publisher text (provider description + content). Used only by the
+    // detail page's "Original article" section; never AI-generated.
+    description: item.description || "",
+    content: item.content || "",
     sentiment: item.sentiment || "neutral",
     aiSummary: item.summary || item.description || "AI summary is not available.",
     aiSimple: item.simpleExplanation || item.description || "Simple explanation is not available.",
+    // Optional structured-briefing fields. Kept null (not defaulted to filler)
+    // so NewsDetails can show an honest "unavailable" state — older articles
+    // enriched before these fields existed simply carry null.
+    whyItMatters: item.whyItMatters || null,
+    whatsConnected: item.whatsConnected || null,
+    marketImpact: item.marketImpact || null,
     trust: item.trust || null,
     trending: false,
     isLive: true,

@@ -287,19 +287,26 @@ function testEnrichmentFallback() {
   console.log("\n=== Enrichment Fallback Tests ===");
   let passed = 0, failed = 0;
 
-  // Test the fallback object structure by checking enrichArticle.js code
+  // Test the fallback object structure by checking enrichArticle.js code.
   // Since we can't easily mock gemini/googleFactCheck without a test framework,
   // we verify the fallback shape is correct in the source code.
+  //
+  // NOTE: the enrichment fallback is intentionally FAIL-HONEST. When both AI
+  // providers fail it must NOT fabricate a classification — no "world"
+  // category, no "neutral" sentiment, no invented trust score/label. Instead
+  // it returns explicit nulls plus enrichmentFailed:true, and is deliberately
+  // NOT cached so the story stays retriable on a later poll. These assertions
+  // were previously written against the old fabricated fallback; they now
+  // assert the current honest contract (see enrichArticle.js).
   const enrichCode = require("fs").readFileSync(require("path").resolve(__dirname, "../services/enrichArticle.js"), "utf8");
 
   const fallbackChecks = [
-    { pattern: /category:\s*"world"/, desc: "fallback category is 'world'" },
-    { pattern: /summary:\s*article\.description/, desc: "fallback uses article.description" },
-    { pattern: /simpleExplanation:\s*article\.description/, desc: "fallback simpleExplanation uses description" },
-    { pattern: /sentiment:\s*"neutral"/, desc: "fallback sentiment is neutral" },
-    { pattern: /score:\s*50/, desc: "fallback trust score is 50" },
-    { pattern: /label:\s*"Unverified"/, desc: "fallback trust label is Unverified" },
-    { pattern: /source:\s*"unavailable"/, desc: "fallback trust source is unavailable" },
+    { pattern: /category:\s*null/, desc: "fallback category is null (never a fabricated 'world')" },
+    { pattern: /enrichmentFailed:\s*true/, desc: "fallback is explicitly flagged enrichmentFailed: true" },
+    { pattern: /summary:\s*null/, desc: "fallback summary is null (no fabricated text)" },
+    { pattern: /simpleExplanation:\s*null/, desc: "fallback simpleExplanation is null" },
+    { pattern: /sentiment:\s*null/, desc: "fallback sentiment is null (never a fabricated 'neutral')" },
+    { pattern: /trust:\s*null/, desc: "fallback trust is null (no fabricated score/label)" },
   ];
 
   for (const { pattern, desc } of fallbackChecks) {
@@ -307,6 +314,12 @@ function testEnrichmentFallback() {
       passed++; console.log(`  PASS: ${desc}`);
     } else { failed++; console.error(`  FAIL: ${desc} - pattern not found in enrichArticle.js`); }
   }
+
+  // Negative guard: the fail-honest contract must NOT reintroduce a fabricated
+  // "world" category on the failure path. This locks in the mandate.
+  if (!/category:\s*["']world["']/.test(enrichCode)) {
+    passed++; console.log("  PASS: fallback never fabricates category: \"world\"");
+  } else { failed++; console.error("  FAIL: a fabricated category: \"world\" reappeared in the fallback path"); }
 
   // Verify cache module exists and has get/set
   const cacheCode = require("fs").readFileSync(require("path").resolve(__dirname, "../services/cache.js"), "utf8");
