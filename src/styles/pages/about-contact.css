@@ -1257,3 +1257,28 @@ textarea.cx-input {
     padding-top: var(--space-8);
   }
 }
+
+/* ---- Data & API credits (compact footer-style note) ---- */
+.ax-credits {
+  padding: var(--space-8) 0 var(--space-12);
+  border-top: 1px solid var(--border);
+}
+.ax-credits__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  color: var(--text-primary);
+}
+.ax-credits__text {
+  max-width: 44rem;
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.ax-credits__text a {
+  color: var(--color-gold-500);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -428,6 +428,20 @@ export default function About() {
             </div>
           </div>
         </section>
+
+        {/* ===== DATA & API CREDITS (compact) ===== */}
+        <section className="ax-credits ax-reveal" aria-labelledby="ax-credits-title">
+          <div className="container">
+            <h2 id="ax-credits-title" className="ax-credits__title">Data &amp; API Credits</h2>
+            <p className="ax-credits__text">
+              News data provided by{" "}
+              <a href="https://gnews.io/" target="_blank" rel="noopener noreferrer">GNews</a>.
+              NextTechDaily uses the GNews API to access news articles and metadata
+              that power parts of our news discovery experience. We thank GNews for
+              providing the API infrastructure that supports this project.
+            </p>
+          </div>
+        </section>
       </main>
     </div>
     </AppLayout>
