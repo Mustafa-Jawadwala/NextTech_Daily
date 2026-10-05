@@ -267,6 +267,41 @@ export default function NewsDetails() {
             )}
           </div>
         )}
+        </section>
+
+        {/* ---- ORIGINAL ARTICLE: publisher content only, clearly separate from
+            the AI briefing above. Never filled with AI text. ---- */}
+        <section className="article-original" aria-label="Original article">
+          <div className="article-original__head">
+            <span className="article-original__label">The full story</span>
+            <span className="article-original__by">Original reporting by {article.source}</span>
+          </div>
+
+          {body.length > 0 ? (
+            <div className="article-body">
+              {body.map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+          ) : (
+            <p className="article-original__notice">
+              The full text of this story isn't available through our news provider.
+            </p>
+          )}
+
+          {original.status !== "full" && body.length > 0 && (
+            <p className="article-original__notice">
+              Our news provider only supplied an excerpt of this story, not the full article.
+            </p>
+          )}
+
+          <div className="article-source-link glass-panel">
+            <p>Reported by <strong>{article.source}</strong>. NextTech Daily summarizes and simplifies — always available to read in full from the original publisher.</p>
+            {article.url ? (
+              <a href={article.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
+                Read original <Icon name="external-link" />
+              </a>
+            ) : null}
+          </div>
+        </section>
 
         <div className="ask-ai-inline glass-panel">
           <div className="ask-ai-inline__head">
@@ -312,41 +347,6 @@ export default function NewsDetails() {
             <button type="submit" className="btn btn-primary" disabled={isAsking}><Icon name="send" /></button>
           </form>
         </div>
-        </section>
-
-        {/* ---- ORIGINAL ARTICLE: publisher content only, clearly separate from
-            the AI briefing above. Never filled with AI text. ---- */}
-        <section className="article-original" aria-label="Original article">
-          <div className="article-original__head">
-            <span className="article-original__label">The full story</span>
-            <span className="article-original__by">Original reporting by {article.source}</span>
-          </div>
-
-          {body.length > 0 ? (
-            <div className="article-body">
-              {body.map((p, i) => <p key={i}>{p}</p>)}
-            </div>
-          ) : (
-            <p className="article-original__notice">
-              The full text of this story isn't available through our news provider.
-            </p>
-          )}
-
-          {original.status !== "full" && body.length > 0 && (
-            <p className="article-original__notice">
-              Our news provider only supplied an excerpt of this story, not the full article.
-            </p>
-          )}
-
-          <div className="article-source-link glass-panel">
-            <p>Reported by <strong>{article.source}</strong>. NextTech Daily summarizes and simplifies — always available to read in full from the original publisher.</p>
-            {article.url ? (
-              <a href={article.url} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{ flexShrink: 0 }}>
-                Read original <Icon name="external-link" />
-              </a>
-            ) : null}
-          </div>
-        </section>
 
         {related.length > 0 && (
           <div className="related-section">

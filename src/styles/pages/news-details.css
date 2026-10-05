@@ -522,14 +522,12 @@
   margin-bottom: var(--space-5);
 }
 
-/* The AI briefing now also holds the fact-check panel and Ask AI widget:
-   keep the stack tight so the original article follows without a big gap. */
+/* The AI briefing also holds the fact-check panel: keep the stack tight so the
+   original article follows directly below it. The Ask-AI widget now lives after
+   the original article (see NewsDetails.jsx), so it uses the base .ask-ai-inline
+   spacing rather than a briefing-scoped override. */
 .article-briefing .factcheck-panel {
   margin-top: var(--space-6);
-}
-.article-briefing .ask-ai-inline {
-  margin-top: var(--space-6);
-  margin-bottom: 0;
 }
 
 /* ---- Related Stories card actions ----

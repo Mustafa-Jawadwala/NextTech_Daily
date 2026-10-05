@@ -112,7 +112,7 @@ const order = [idx('className="article-cover"'), idx('aria-label="AI briefing"')
 assert(order.every((i) => i > -1) && order.every((v, i) => i === 0 || v > order[i - 1]), "JSX order: cover -> AI briefing -> original article -> related stories", order);
 assert(idx("{related.length > 0 && (") > idx('aria-label="Original article"'), "Related Stories only rendered when there are related stories (no empty filler)");
 assert(!/aiSummary/.test(src.slice(idx('aria-label="Original article"'), idx('className="related-section"'))), "original-article section never references AI fields");
-assert(idx('className="ask-ai-inline') > idx('aria-label="AI briefing"') && idx('className="ask-ai-inline') < idx('aria-label="Original article"'), "existing Ask-AI widget kept (inside the AI briefing)");
+assert(idx('className="ask-ai-inline') > idx('aria-label="Original article"') && idx('className="ask-ai-inline') < idx('className="related-section"'), "existing Ask-AI widget kept (now below the original article, above related stories)");
 assert(/aiMode === "simple"/.test(src) && /Explain Like I'm 15/.test(src) && /AI Summary/.test(src), "AI Summary / Explain Like I'm 15 toggle still present");
 assert(/NewsCard article=\{a\} compact/.test(src), "related cards reuse the existing NewsCard");
 

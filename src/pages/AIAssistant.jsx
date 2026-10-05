@@ -9,7 +9,7 @@ const STARTER_PROMPTS = ["What's trending today?", "Summarize today's news", "An
 export default function AIAssistant() {
   const { articles } = useNewsFeed();
   const [thread, setThread] = useState([
-    { from: "ai", text: "Hi Alex — ask me about any category, country, or what's trending right now." },
+    { from: "ai", text: "Hi! Ask me about any category, country, or what's trending right now." },
   ]);
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
