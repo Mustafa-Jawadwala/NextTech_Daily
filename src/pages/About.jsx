@@ -414,6 +414,33 @@ export default function About() {
         </section>
 
         {/* ===== FINAL CTA ===== */}
+        {/* ===== DATA & API CONTRIBUTION — GNews acknowledgement (above the CTA) ===== */}
+        <section className="ax-credits ax-reveal" aria-labelledby="ax-credits-title">
+          <div className="container">
+            <div className="ax-credits__panel">
+              <div className="ax-credits__body">
+                <span className="ax-credits__eyebrow">Data &amp; API contribution</span>
+                <h2 id="ax-credits-title" className="ax-credits__title">Powered by GNews</h2>
+                <p className="ax-credits__text">
+                  We sincerely appreciate GNews for providing the news data and API
+                  infrastructure that helps power NextTechDaily&apos;s news discovery
+                  experience. GNews plays an important role in bringing timely news
+                  articles and metadata into the platform, supporting our AI-assisted
+                  news discovery, summarization, verification, and contextual experience.
+                </p>
+              </div>
+              <a
+                className="ax-credits__link"
+                href="https://gnews.io/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Visit GNews <span aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
         <section className="ax-final ax-reveal">
           <div className="container">
             <div className="ax-final__box">
@@ -426,20 +453,6 @@ export default function About() {
                 Start Reading
               </Link>
             </div>
-          </div>
-        </section>
-
-        {/* ===== DATA & API CREDITS (compact) ===== */}
-        <section className="ax-credits ax-reveal" aria-labelledby="ax-credits-title">
-          <div className="container">
-            <h2 id="ax-credits-title" className="ax-credits__title">Data &amp; API Credits</h2>
-            <p className="ax-credits__text">
-              News data provided by{" "}
-              <a href="https://gnews.io/" target="_blank" rel="noopener noreferrer">GNews</a>.
-              NextTechDaily uses the GNews API to access news articles and metadata
-              that power parts of our news discovery experience. We thank GNews for
-              providing the API infrastructure that supports this project.
-            </p>
           </div>
         </section>
       </main>

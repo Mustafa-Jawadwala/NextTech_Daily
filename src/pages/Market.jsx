@@ -92,10 +92,10 @@ function StaleNote() {
  * Editorial section shell that honours the envelope render-state. `helper` is a
  * short one-line guide; `emptyMessage` is the honest "nothing notable" copy.
  */
-function Section({ title, helper, section, emptyMessage, children }) {
+function Section({ title, helper, section, emptyMessage, prominent = false, children }) {
   const state = section ? sectionState(section) : "data";
   return (
-    <section className="market-section">
+    <section className={`market-section${prominent ? " market-section--major" : ""}`}>
       <div className="market-section__head">
         <h2 className="market-section__title">{title}</h2>
         {helper && <p className="market-section__helper">{helper}</p>}
@@ -324,6 +324,7 @@ export default function Market() {
         {/* Indian Technology Watch */}
         <Section
           title="Indian Technology Watch"
+          prominent
           helper="How major Indian technology stocks are moving today."
           section={market.techWatch?.in}
           emptyMessage="Technology stock quotes are currently unavailable."
@@ -340,6 +341,7 @@ export default function Market() {
             above: global quotes never mix into the Indian lists and vice versa. */}
         <Section
           title="World Tech Stocks"
+          prominent
           helper="How major global technology stocks are moving — US-listed, separate from the Indian market above."
           section={market.techWatch?.us}
           emptyMessage="Global technology stock quotes are currently unavailable."
@@ -404,3 +406,4 @@ export default function Market() {
     </AppLayout>
   );
 }
+
