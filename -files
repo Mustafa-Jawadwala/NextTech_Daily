@@ -1,0 +1,53 @@
+[33mcommit c7002ef400af930726ccbdaf4328ccb5aee25a32[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Sun Sep 27 00:24:52 2026 +0530
+
+    improve India news coverage and GNews quota control
+
+[33mcommit c2da972fab6b72176137af689b5893f5d79c992c[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Fri Sep 25 16:16:11 2026 +0530
+
+    build India-first market intelligence
+
+[33mcommit a149578fa7a73011e7f4fb4d1a413768982cb66d[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Fri Sep 25 00:03:32 2026 +0530
+
+    fix article sharing and grounding
+
+[33mcommit f245f40557d7f15b51daa4ffc1892870ab2a674f[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Thu Sep 24 08:25:50 2026 +0530
+
+    add NextTechDaily brand assets
+
+[33mcommit 08041be13b5b8f9b40b951320932f89d476d29b1[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Thu Sep 24 01:59:27 2026 +0530
+
+    build editorial news discovery experience
+
+[33mcommit f97c172288805bd7fa31b8615d361864c627d707[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Tue Sep 22 00:33:26 2026 +0530
+
+    Implement editorial light Phase 1 foundation
+
+[33mcommit 68e7f64ea04d60bc59de314496bba9ddf492833d[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Mon Sep 21 01:04:20 2026 +0530
+
+    Integrate GNews AI assistant and market backend
+
+[33mcommit 34b4672ab7ff5b6bd6446b03b290625e12306fed[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Sun Sep 13 16:14:39 2026 +0530
+
+    Stable checkpoint before OpenRouter Claude Code setup
+
+[33mcommit caae3cffd3d7e794f7f2e09180c88b340105af2f[m
+Author: Mustafa-Jawadwala <mustafajawadwala929@gmail.com>
+Date:   Mon Aug 17 14:10:57 2026 +0530
+
+    Replace project files

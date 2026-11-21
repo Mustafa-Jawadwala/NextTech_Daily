@@ -1,0 +1,330 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
+import Icon from "../components/Icon";
+import TrustBadge from "../components/TrustBadge";
+
+/**
+ * About — a simple, product-focused explanation of NextTech Daily.
+ * Focuses on clarity, honesty, and a short storytelling flow.
+ */
+
+const STEPS = [
+  {
+    number: "01",
+    title: "Collect",
+    desc: "We gather stories from configured news sources.",
+    icon: "rss"
+  },
+  {
+    number: "02",
+    title: "Clean",
+    desc: "Duplicates and unnecessary repetition are filtered.",
+    icon: "repeat"
+  },
+  {
+    number: "03",
+    title: "Understand",
+    desc: "AI helps summarize, classify and analyze the story.",
+    icon: "sparkles"
+  },
+  {
+    number: "04",
+    title: "Check",
+    desc: "Evidence and fact-check info provide verification signals.",
+    icon: "shield-check"
+  }
+];
+
+const SCORE_RANGES = [
+  { range: "0–39", label: "Low confidence", desc: "Limited supporting evidence." },
+  { range: "40–59", label: "Uncertain", desc: "Not enough supporting evidence yet." },
+  { range: "60–74", label: "Reasonably supported", desc: "Available evidence gives the story meaningful support." },
+  { range: "75–89", label: "Strongly supported", desc: "Multiple supporting signals provide stronger confidence." },
+  { range: "90–100", label: "Very strongly supported", desc: "The available evidence is unusually strong." },
+];
+
+const SIGNAL_CARDS = [
+  { title: "SOURCE", desc: "Where the story came from.", icon: "link" },
+  { title: "CORROBORATION", desc: "Whether other reporting supports the story.", icon: "users" },
+  { title: "FACT-CHECK SIGNALS", desc: "Relevant fact-check information when available.", icon: "check-circle" },
+  { title: "AI ANALYSIS", desc: "AI-assisted analysis of the available information.", icon: "brain" },
+];
+
+export default function About() {
+  const [mirrorPos, setMirrorPos] = useState(50);
+  const mirrorRef = useRef(null);
+
+  useEffect(() => {
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-revealed");
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll(".reveal-section").forEach(el => revealObserver.observe(el));
+    return () => revealObserver.disconnect();
+  }, []);
+
+  const handleMirrorMove = (e) => {
+    if (!mirrorRef.current) return;
+    const rect = mirrorRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const pos = Math.max(0, Math.min(100, (x / rect.width) * 100));
+    setMirrorPos(pos);
+  };
+
+  return (
+    <div className="about-page">
+      <Navbar />
+
+      <main>
+        {/* ===== HERO ===== */}
+        <section className="about-hero reveal-section">
+          <div className="container">
+            <div className="about-hero__content">
+              <h1 className="about-hero__title">
+                Understand the news,<br />
+                not just the headlines.
+              </h1>
+              <p className="about-hero__text">
+                NextTechDaily brings together current technology and news stories, removes
+                obvious duplication, summarizes what matters, and adds signals that
+                help you judge how well a story is supported.
+              </p>
+              <div className="about-hero__actions">
+                <Link to="/dashboard" className="btn btn-primary btn-lg">Explore the News</Link>
+                <a href="#how-it-works" className="btn btn-ghost btn-lg">How It Works</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== WHAT IS NEXTTECHDAILY ===== */}
+        <section className="about-what reveal-section">
+          <div className="container">
+            <div className="about-what__layout">
+              <div className="about-what__text">
+                <h2>What is NextTechDaily?</h2>
+                <p>NextTechDaily is a news platform designed to make fast-moving stories easier to understand.</p>
+              </div>
+              <div className="about-what__cards">
+                <div className="what-card">
+                  <div className="what-card__icon"><Icon name="filter" /></div>
+                  <div className="what-card__content">
+                    <strong>Less noise</strong>
+                    <p>Duplicate and repetitive stories are reduced.</p>
+                  </div>
+                </div>
+                <div className="what-card">
+                  <div className="what-card__icon"><Icon name="sparkles" /></div>
+                  <div className="what-card__content">
+                    <strong>Easier to understand</strong>
+                    <p>AI-generated summaries and explanations help you quickly grasp a story.</p>
+                  </div>
+                </div>
+                <div className="what-card">
+                  <div className="what-card__icon"><Icon name="shield-check" /></div>
+                  <div className="what-card__content">
+                    <strong>More context</strong>
+                    <p>We look for supporting signals and relevant fact-check information when available.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== HOW IT WORKS ===== */}
+        <section className="about-how reveal-section" id="how-it-works">
+          <div className="container">
+            <div className="about-how__header">
+              <h2>How it works</h2>
+              <p>Stories are collected, cleaned, and analyzed in four simple steps.</p>
+            </div>
+            <div className="how-steps">
+              {STEPS.map((step, i) => (
+                <div key={i} className="how-step">
+                  <div className="how-step__marker">
+                    <span className="how-step__num">{step.number}</span>
+                    <Icon name={step.icon} />
+                  </div>
+                  <div className="how-step__content">
+                    <h3>{step.title}</h3>
+                    <p>{step.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ===== ENRICHMENT MIRROR (DESKTOP ONLY) ===== */}
+        <section className="about-mirror reveal-section">
+          <div className="container">
+            <div className="about-mirror__header">
+              <h2>From noise to clarity</h2>
+              <p>Drag the slider to see how we transform raw reporting into a clear view.</p>
+            </div>
+            <div
+              className="mirror-viewport"
+              ref={mirrorRef}
+              onMouseMove={handleMirrorMove}
+              onTouchMove={(e) => handleMirrorMove(e.touches[0])}
+            >
+              <div className="mirror-side mirror-side--raw">
+                <div className="raw-stack">
+                  <div className="raw-clip clip-1">
+                    <span className="clip-tag">SOURCE A</span>
+                    <p>"AI market sees major shift as new funding hits..."</p>
+                  </div>
+                  <div className="raw-clip clip-2">
+                    <span className="clip-tag">SOURCE B</span>
+                    <p>"New model changes the industry, experts say..."</p>
+                  </div>
+                  <div className="raw-clip clip-3">
+                    <span className="clip-tag">SOURCE C</span>
+                    <p>"Huge investment announced for AI infrastructure..."</p>
+                  </div>
+                </div>
+              </div>
+              <div
+                className="mirror-side mirror-side--enriched"
+                style={{ clipPath: `inset(0 ${100 - mirrorPos}% 0 0)` }}
+              >
+                <div className="enriched-card">
+                  <div className="enriched-card__header">
+                    <span className="ai-label">Enriched View</span>
+                  </div>
+                  <h3>AI Infrastructure Shift</h3>
+                  <p className="enriched-card__summary">
+                    Major global funding is shifting toward AI-specific hardware,
+                    reducing dependency on single-region supply chains.
+                  </p>
+                  <div className="enriched-card__meta">
+                    <div className="meta-item">
+                      <Icon name="activity" /> <span>Positive Tone</span>
+                    </div>
+                    <div className="meta-item">
+                      <TrustBadge
+                        trust={{ label: "Verified", score: "94%", aiReasoning: "Confirmed by 3 major wire services" }}
+                        compact
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="mirror-divider" style={{ left: `${mirrorPos}%` }}>
+                <div className="divider-handle">
+                  <Icon name="grip-vertical" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== VERIFICATION SIGNAL ===== */}
+        <section className="about-verify reveal-section">
+          <div className="container">
+            <div className="about-verify__layout">
+              <div className="about-verify__text">
+                <h2>How we check news</h2>
+                <p className="verify-lead">
+                  News verification is not perfect. AI and automated checks can make mistakes,
+                  and developing stories may lack enough evidence.
+                </p>
+                <p>
+                  That is why our verification signal is a guide, not a guarantee that
+                  a story is true.
+                </p>
+              </div>
+              <div className="about-verify__visual">
+                <div className="score-grid">
+                  {SCORE_RANGES.map((r, i) => (
+                    <div key={i} className="score-item">
+                      <span className="score-range">{r.range}</span>
+                      <div className="score-info">
+                        <strong>{r.label}</strong>
+                        <p>{r.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== WHAT THE SCORE IS BASED ON ===== */}
+        <section className="about-signals reveal-section">
+          <div className="container">
+            <div className="about-signals__header">
+              <h2>What the signal is based on</h2>
+              <p>We combine several sources of evidence to estimate confidence.</p>
+            </div>
+            <div className="signals-grid">
+              {SIGNAL_CARDS.map((card, i) => (
+                <div key={i} className="signal-card">
+                  <div className="signal-card__icon"><Icon name={card.icon} /></div>
+                  <h3>{card.title}</h3>
+                  <p>{card.desc}</p>
+                </div>
+              ))}
+            </div>
+            <p className="signals-disclaimer">
+              These signals help estimate how well-supported a story is. They do not guarantee that every claim is true.
+            </p>
+          </div>
+        </section>
+
+        {/* ===== LIMITATIONS ===== */}
+        <section className="about-limits reveal-section">
+          <div className="container">
+            <div className="limits-header">
+              <h2>What we can't guarantee</h2>
+            </div>
+            <div className="limits-grid">
+              <div className="limit-card">
+                <Icon name="alert-triangle" />
+                <h3>AI can make mistakes.</h3>
+                <p>Automated analysis is not perfect.</p>
+              </div>
+              <div className="limit-card">
+                <Icon name="clock" />
+                <h3>Breaking news can change.</h3>
+                <p>Early reports may be incomplete or corrected later.</p>
+              </div>
+              <div className="limit-card">
+                <Icon name="database" />
+                <h3>Evidence can be limited.</h3>
+                <p>Some stories simply do not have enough independent info to verify yet.</p>
+              </div>
+            </div>
+            <p className="limits-footer">
+              Use the verification signals as guidance, and check the original sources when something really matters.
+            </p>
+          </div>
+        </section>
+
+        {/* ===== FINAL CTA ===== */}
+        <section className="about-final-cta reveal-section">
+          <div className="container">
+            <div className="final-cta__box">
+              <h2>Ready for a clearer news experience?</h2>
+              <p>Join NextTechDaily and start understanding the news better.</p>
+              <div className="final-cta__actions">
+                <Link to="/signup" className="btn btn-primary btn-lg">Create free account</Link>
+                <Link to="/login" className="btn btn-ghost btn-lg">I already have an account</Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

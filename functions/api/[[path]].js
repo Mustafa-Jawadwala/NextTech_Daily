@@ -15,4 +15,5 @@ export async function onRequest({ request }) {
   );
 
   return fetch(proxyRequest);
+
 }
