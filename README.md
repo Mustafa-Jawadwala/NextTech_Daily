@@ -118,23 +118,3 @@ articles, plus an optional `VITE_CONTACT_EMAIL` — see the root `.env.example`.
   chip header from the main page so it opens straight into the feed, like
   Instagram's home tab. Account info moved to its own `/profile` page.
 
-## Notes for your viva / report
-
-- State is managed with React hooks + Context (no Redux) — appropriate for
-  an app this size, and easy to explain.
-- `lucide-react`'s `DynamicIcon` lets the mock data keep using plain string
-  icon names (`"brain-circuit"`) exactly like the original `data-lucide`
-  attributes, so `mockData.js` needed almost no changes.
-- All third-party news/AI/market API keys stay **server-side** (in
-  `server/.env`), which is the safer pattern — nothing sensitive is embedded
-  in the browser bundle. The frontend only carries Supabase's publishable
-  ("anon") key, which is safe to ship and is guarded by row-level security.
-- **Be upfront about the mock articles in your demo/report.** The curated
-  "trending" articles (chip alliance, quantum processor, etc.) are
-  fictional and were never fact-checked — that's intentional (they exist
-  so the app has rich content even with the API off), but they should be
-  described as sample/demo content, not real news, if you're asked.
-- The Gemini and Google Fact Check calls were built against their
-  documented REST APIs but couldn't be live-tested in the environment this
-  was built in (no outbound network access to Google's APIs there) — test
-  end-to-end with your own keys before your demo.
